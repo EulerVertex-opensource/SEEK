@@ -1,0 +1,1 @@
+- When a definition or a result that a proof rests on changes, the proof is checked again (`verify_proof` with a re-check note) before auto mode approves it again; a re-check that fails sends the result back to planning without counting a failed approach. A change to the node itself stays with the researcher.

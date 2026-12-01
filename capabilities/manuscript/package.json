@@ -1,0 +1,23 @@
+{
+  "name": "@seek/manuscript",
+  "version": "0.0.4",
+  "private": true,
+  "description": "Manuscript capability: drafting and keeping a LaTeX manuscript bound to research objects.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "seek": {
+    "kind": "capability",
+    "requires": [
+      "@seek/kernel"
+    ],
+    "skills": "skills",
+    "skillFragments": "skill-fragments",
+    "bundles": {
+      "manuscript-writing.cjs": "src/manuscriptWriting.ts"
+    }
+  },
+  "dependencies": {
+    "@seek/kernel": "workspace:*"
+  }
+}

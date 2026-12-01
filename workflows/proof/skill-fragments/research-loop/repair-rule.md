@@ -1,0 +1,1 @@
+- Never edit the researcher's own proof unless they asked the loop to complete it (`start --intake` or `repair request`), and then only through a repair plan.

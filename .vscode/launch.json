@@ -1,0 +1,37 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run SEEK-MATH on a test project",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}/apps/vscode",
+        "${input:testProject}"
+      ],
+      "outFiles": [
+        "${workspaceFolder}/apps/vscode/out/**/*.js"
+      ],
+      "preLaunchTask": "pnpm: build"
+    },
+    {
+      "name": "Run SEEK-MATH (last opened folder)",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}/apps/vscode"
+      ],
+      "outFiles": [
+        "${workspaceFolder}/apps/vscode/out/**/*.js"
+      ],
+      "preLaunchTask": "pnpm: build"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "testProject",
+      "type": "promptString",
+      "description": "Absolute path of the project folder to open in the SEEK-MATH window (a scratch project, not a real paper)"
+    }
+  ]
+}

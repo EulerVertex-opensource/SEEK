@@ -1,0 +1,20 @@
+{
+  "name": "@seek/math",
+  "version": "0.0.4",
+  "private": true,
+  "description": "SEEK-MATH domain: mathematical object types, templates, and prompts within the four kernel families.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "seek": {
+    "kind": "domain",
+    "requires": [
+      "@seek/kernel"
+    ],
+    "skills": "skills",
+    "skillFragments": "skill-fragments"
+  },
+  "dependencies": {
+    "@seek/kernel": "workspace:*"
+  }
+}

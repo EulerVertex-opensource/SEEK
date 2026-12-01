@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "shell",
+      "command": "pnpm run build",
+      "label": "pnpm: build",
+      "group": "build",
+      "problemMatcher": [],
+      "detail": "node tooling/build/build.cjs --profile profiles/seek-math.json"
+    }
+  ]
+}

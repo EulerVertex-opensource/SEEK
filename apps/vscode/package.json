@@ -1,0 +1,314 @@
+{
+  "name": "seek-math",
+  "displayName": "SEEK-MATH",
+  "description": "Mathematical research with AI agents, run as an engineering project: claims, proofs, and reviews as versioned files in Git, worked on with Claude Code or Codex.",
+  "version": "0.0.4",
+  "publisher": "EulerVertex",
+  "author": {
+    "name": "EulerVertex"
+  },
+  "license": "CC-BY-NC-SA-4.0",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#273756",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/EulerVertex-opensource/SEEK#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EulerVertex-opensource/SEEK.git"
+  },
+  "bugs": {
+    "url": "https://github.com/EulerVertex-opensource/SEEK/issues"
+  },
+  "keywords": [
+    "mathematics",
+    "research",
+    "proof",
+    "theorem",
+    "latex",
+    "overleaf",
+    "ai agents",
+    "claude code",
+    "codex"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "AI",
+    "Education",
+    "Other"
+  ],
+  "preview": true,
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "research-assistant.openDashboard",
+        "title": "Open Dashboard",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.openOverview",
+        "title": "Show Loop Status (Overview)",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.refreshAgentSetup",
+        "title": "Refresh Project Setup",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.showOutput",
+        "title": "Show Output",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.importPackage",
+        "title": "Import Research Package…",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.exportPackage",
+        "title": "Export This Project as a Research Package…",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.updatePackage",
+        "title": "Update Imported Research Package…",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.approvePackage",
+        "title": "Accept Imported Research Package…",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.start",
+        "title": "Start Research Loop",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.extend",
+        "title": "Extend Research Project (Add a Goal)",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.pause",
+        "title": "Pause Research Loop",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.resume",
+        "title": "Resume Research Loop",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.stop",
+        "title": "Stop Research Loop",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.answerQuestion",
+        "title": "Answer Pending Loop Question",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.approve",
+        "title": "Review Pending Approvals",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.captureIdea",
+        "title": "Capture Research Idea",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.syncStatus",
+        "title": "Git Sync Status",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.syncPull",
+        "title": "Pull Collaborators' Research (Git)",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.syncPrepare",
+        "title": "Check Research Before Sharing (Git)",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.syncPublish",
+        "title": "Publish Research to Collaborators (Git)",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.syncNow",
+        "title": "Sync Research (Pull and Publish)",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.openChat",
+        "title": "Open Agent Chat",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.showNodeInDashboard",
+        "title": "Show in SEEK-MATH Dashboard",
+        "icon": "$(book)"
+      },
+      {
+        "command": "research-assistant.loop.teach",
+        "title": "Study Verified Results (Teaching Chat)",
+        "category": "SEEK-MATH"
+      },
+      {
+        "command": "research-assistant.loop.refreshIntegration",
+        "title": "Refresh Agent Hooks and MCP Setup",
+        "category": "SEEK-MATH"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "research-assistant.showNodeInDashboard",
+          "when": "resourceExtname == .md && resourcePath =~ /[\\/\\\\](assets|definitions|ideas|plans)[\\/\\\\][^\\/\\\\]+\\.md$/",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SEEK-MATH",
+      "properties": {
+        "researchAssistant.loop.questionTimeoutSeconds": {
+          "type": "number",
+          "default": 240,
+          "minimum": 10,
+          "maximum": 600,
+          "description": "How long a research-loop question popup waits for you before the agent continues in auto mode.",
+          "deprecationMessage": "Moved to the dashboard's Settings view (.research-assistant-loop/settings.json); this value only seeds that file once."
+        },
+        "researchAssistant.loop.iterationCap": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Automatic continuations the Stop hook allows per chat session before pausing the loop.",
+          "deprecationMessage": "Moved to the dashboard's Settings view (.research-assistant-loop/settings.json); this value only seeds that file once."
+        },
+        "researchAssistant.loop.provider": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "claude",
+            "codex"
+          ],
+          "default": "auto",
+          "description": "Which agent chat the status bar and commands open."
+        },
+        "researchAssistant.loop.useDefaultAgentOnStart": {
+          "type": "boolean",
+          "default": false,
+          "description": "Start the research loop with the default agent instead of asking which agent chat drives it."
+        },
+        "researchAssistant.sync.autoPull": {
+          "type": "string",
+          "enum": [
+            "pull",
+            "notify",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Pull automatically when the working tree is clean and the research loop is not running; otherwise notify.",
+            "Only notify when the sync remote has new commits.",
+            "Never check the remote automatically."
+          ],
+          "default": "pull",
+          "description": "Check the sync remote (e.g. Overleaf) for new commits on startup, when the window regains focus, and on an interval."
+        },
+        "researchAssistant.sync.autoPullIntervalMinutes": {
+          "type": "number",
+          "default": 5,
+          "minimum": 0,
+          "description": "Minutes between automatic remote checks; 0 checks only on startup and when the window regains focus."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "node ../../tooling/build/build.cjs --profile ../../profiles/seek-math.json",
+    "package": "node ../../tooling/package/vsix.cjs",
+    "package:release": "node ../../tooling/package/vsix.cjs --release"
+  },
+  "seek": {
+    "kind": "app",
+    "host": "vscode",
+    "requires": [
+      "@seek/kernel",
+      "@seek/sync",
+      "@seek/cli",
+      "@seek/manuscript",
+      "@seek/proof"
+    ],
+    "bundles": {
+      "extension.js": {
+        "entry": "src/extension.ts",
+        "external": [
+          "vscode"
+        ],
+        "sourcemap": true
+      },
+      "webview/main": {
+        "entry": "webview/index.tsx",
+        "platform": "browser"
+      }
+    },
+    "assets": [
+      {
+        "package": "pdfjs-dist",
+        "from": "build/pdf.worker.min.mjs",
+        "to": "out/webview/pdf.worker.min.mjs"
+      },
+      {
+        "package": "pdfjs-dist",
+        "from": "LICENSE",
+        "to": "out/webview/PDFJS-LICENSE"
+      },
+      {
+        "from": "MARKETPLACE.md",
+        "to": "README.md"
+      },
+      {
+        "from": "../../LICENSE",
+        "to": "LICENSE"
+      }
+    ]
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1",
+    "katex": "0.17.0",
+    "marked": "18.0.4",
+    "pdfjs-dist": "4.10.38",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-markdown": "10.1.0",
+    "rehype-katex": "7.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "@seek/kernel": "workspace:*",
+    "@seek/sync": "workspace:*",
+    "@seek/cli": "workspace:*",
+    "@seek/manuscript": "workspace:*",
+    "@seek/proof": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.30",
+    "@types/react-dom": "18.3.7",
+    "@types/vscode": "^1.85.0"
+  }
+}

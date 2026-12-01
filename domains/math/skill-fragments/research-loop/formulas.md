@@ -1,0 +1,1 @@
+- `$…$` math renders in approval summaries and park notes; report summaries and questions show as plain text, so write short formulas in words or plain symbols there. Never paste a whole statement; name the hypothesis or step that matters.

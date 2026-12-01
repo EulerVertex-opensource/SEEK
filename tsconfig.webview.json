@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2020", "DOM"]
+  },
+  "include": ["apps/vscode/webview/**/*.ts", "apps/vscode/webview/**/*.tsx", "kernel/src/protocol/**/*.ts", "kernel/src/library/types.ts", "capabilities/sync/src/types.ts"],
+  "exclude": ["node_modules", "**/node_modules", "apps/vscode/out"]
+}

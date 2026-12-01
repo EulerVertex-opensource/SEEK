@@ -1,0 +1,1 @@
+ How the paper presents it is a separate layer: for the paper's wording, point them to the manuscript skills, which change only the LaTeX. This chat cannot change the paper; when they invoke a manuscript skill themselves (`/draft-latex`, `/plan-manuscript`; Codex `$draft-latex`), this chat becomes a writing chat, or they can open a new chat for it.

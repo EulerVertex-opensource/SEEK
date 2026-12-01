@@ -1,0 +1,9 @@
+## Conjectures
+
+A conjecture (`type: conjecture` in the assets folder) is a precise statement the project believes but has not committed to prove. It has `serves` (the results it would unblock or strengthen), a `## Motivation` (why it is believed, what it would give), no proof, and may be stated in the paper once its statement is agreed. The loop never plans or proves it; no required result may rest on one.
+
+- From an idea: when nothing on the way to the goals is actionable and the researcher allows it (auto mode's "Turn ideas into conjectures" rule, or autonomous mode), `next` gives stage `conjecture` for a conjecture idea. Write one conjecture and `report complete --asset <id>` (the loop resolves the idea), or `report none --summary "<why>"` if it cannot be stated precisely or is known, false, or trivial. Then the loop searches it for a counterexample (when the counterexample setting covers every result) and asks to agree on its statement. When the researcher asks for a particular idea or conjecture, run `conjecture request <id>`: it is then worked on whatever the settings allow.
+- From a set-aside result: when a new route gets past a result so that no goal needs it, and it is still believed, `conjecture demote <id> --note "<why it is believed and what it would give>" [--serves id,id]`. Its failed plans and search records stay with it.
+- To a goal: only while the goals are drafted. At the researcher's request run `extend --goal "Take up the conjecture <id>"`, then in `draft_project` run `conjecture promote <id> --as lemma|theorem|proposition` and list it under `required_results`. Its counterexample search carries over.
+- `conjecture list` ranks them: first those that serve an open goal or a set-aside result, then those that strengthen a proved result, then the rest; within that the researcher's `priority` and their own conjectures come first. When the goals are done, `next` names the leading ones: recommend them to the researcher.
+

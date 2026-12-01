@@ -1,0 +1,63 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "lib": [
+      "ES2020"
+    ],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "rootDir": ".",
+    "paths": {
+      "@seek/domain": [
+        "./domains/math/src/index.ts"
+      ],
+      "@seek/workflows": [
+        "./profiles/seek-math.workflows.ts"
+      ],
+      "@seek/protocols": [
+        "./profiles/seek-math.protocols.ts"
+      ],
+      "@seek/kernel/*": [
+        "./kernel/src/*"
+      ],
+      "@seek/manuscript/*": [
+        "./capabilities/manuscript/src/*"
+      ],
+      "@seek/sync/*": [
+        "./capabilities/sync/src/*"
+      ],
+      "@seek/math/*": [
+        "./domains/math/src/*"
+      ],
+      "@seek/cli/*": [
+        "./apps/cli/src/*"
+      ],
+      "@seek/proof": [
+        "./workflows/proof/src/index.ts"
+      ],
+      "@seek/proof/*": [
+        "./workflows/proof/src/*"
+      ]
+    }
+  },
+  "include": [
+    "kernel/src",
+    "workflows/*/src",
+    "capabilities/*/src",
+    "domains/*/src",
+    "apps/cli/src",
+    "apps/vscode/src",
+    "profiles/*.workflows.ts",
+    "profiles/*.protocols.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/node_modules",
+    "apps/vscode/out",
+    "apps/vscode/webview"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@seek/proof",
+  "version": "0.0.4",
+  "private": true,
+  "description": "Proof workflow: the searcher, prover, and verifier of results that are proved, as a workflow the controller runs, with its controller sections, stages, and stage skills.",
+  "seek": {
+    "kind": "workflow",
+    "requires": [
+      "@seek/kernel"
+    ],
+    "skills": "skills",
+    "skillFragments": "skill-fragments",
+    "controller": {
+      "entry": "src/index.ts",
+      "export": "proofWorkflow"
+    },
+    "protocol": {
+      "entry": "src/protocol.ts",
+      "export": "proofProtocol"
+    }
+  },
+  "dependencies": {
+    "@seek/kernel": "workspace:*"
+  },
+  "files": [
+    "src",
+    "skills",
+    "skill-fragments"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  }
+}

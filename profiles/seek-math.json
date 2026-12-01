@@ -1,0 +1,10 @@
+{
+  "id": "seek-math",
+  "description": "SEEK-MATH: the kernel with the math domain, the proof workflow, and the manuscript and sync capabilities.",
+  "kernel": "@seek/kernel",
+  "domain": "@seek/math",
+  "workflows": ["@seek/proof"],
+  "capabilities": ["@seek/manuscript", "@seek/sync"],
+  "apps": ["@seek/cli", "seek-math"],
+  "host": "apps/vscode"
+}

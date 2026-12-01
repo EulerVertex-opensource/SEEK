@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use SEEK in your research, please cite the SEEK-MATH paper as below."
+type: software
+title: "SEEK-MATH: Engineering Long-Term Mathematical Research with Humans and AI"
+authors:
+  - family-names: Liu
+    given-names: Mingshuo
+  - family-names: Peng
+    given-names: Xiangwei
+  - family-names: Wang
+    given-names: Tianhao
+  - family-names: Wang
+    given-names: Xiaokang
+  - family-names: Zhuang
+    given-names: Xu
+  - family-names: Lei
+    given-names: Lihua
+  - family-names: Tian
+    given-names: Lu
+version: 0.0.4
+repository-code: "https://github.com/EulerVertex-opensource/SEEK"
+url: "https://github.com/EulerVertex-opensource/SEEK"
+keywords:
+  - mathematical research
+  - AI agents
+  - research engineering
+  - proof
+  - VS Code extension

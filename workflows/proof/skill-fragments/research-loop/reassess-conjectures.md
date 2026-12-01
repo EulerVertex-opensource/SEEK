@@ -1,0 +1,1 @@
+ When conjectures serve an open goal, the reassessment also offers (c): take one up as a goal with `conjecture promote <id> --as lemma|theorem|proposition` and list it under `required_results`. A set-aside result no goal needs any more can be kept as a conjecture with `conjecture demote <id> --note "..."`.

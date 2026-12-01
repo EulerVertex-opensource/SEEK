@@ -1,0 +1,8 @@
+packages:
+  - kernel
+  - workflows/*
+  - capabilities/*
+  - domains/*
+  - apps/*
+onlyBuiltDependencies:
+  - esbuild

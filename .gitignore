@@ -1,0 +1,15 @@
+node_modules/
+out/
+*.vsix
+.DS_Store
+research-local/
+.research-assistant-loop/
+# Assembled by tooling/build/build.cjs from the packages a profile selects
+apps/vscode/out/
+apps/vscode/skills/
+apps/vscode/seek-build.json
+apps/vscode/README.md
+apps/vscode/LICENSE
+
+# Local-only notes (design reviews, paper drafts); never shared
+notes/

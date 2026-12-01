@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@seek/domain": [
+        "../../domains/math/src/index.ts"
+      ],
+      "@seek/workflows": [
+        "./no-workflows.ts"
+      ],
+      "@seek/protocols": [
+        "./no-protocols.ts"
+      ]
+    }
+  },
+  "include": [
+    "../../kernel/src",
+    "./no-workflows.ts",
+    "./no-protocols.ts"
+  ],
+  "exclude": [
+    "../../node_modules",
+    "../../**/node_modules"
+  ]
+}

@@ -1,0 +1,1 @@
+`kind` is `approach`, `question`, `observation`, `test_case`, `risk`, or `conjecture` (a statement you believe that is not a priority now: an interesting direction found while working, a stronger form, a generalization).
