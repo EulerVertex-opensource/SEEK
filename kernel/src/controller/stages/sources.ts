@@ -10,6 +10,7 @@ import type { InstructionContext, StageFolders, StageReportContext, StageResult,
 import { assetClosure } from '../derive/ResearchContext';
 import type { ContextPlanner } from '../derive/ResearchContext';
 import { requiredAssetIds } from '../../protocol/project';
+import { DEFINITION_REVISIONS } from '../support';
 
 /** Building the research graph: the scaffold from the goals, and results and definitions taken from sources. */
 /** What to scaffold, and the existing IDs. */
@@ -35,11 +36,17 @@ export const sourcesStages = {
   scaffold: {
     kind: 'work', keepsExisting: true, context: { budget: 12000, worker: 'light' },
     pack: scaffoldPack,
-    writes(this: Controller, _state: LoopState, folders: StageFolders): StageWrites {
-      return { folders: [folders.assets, folders.definitions] };
+    writes(this: Controller, state: LoopState, folders: StageFolders): StageWrites {
+      // Revising a rejected definition changes that definition's file, and no other existing one.
+      return { folders: [folders.assets, folders.definitions], files: (state.scaffoldBrief?.reviseDefinitions ?? []).map((id) => `${folders.definitions}/${id}.md`) };
     },
     instruction(this: Controller, state: LoopState, { input, report }: InstructionContext): string {
       const brief = state.scaffoldBrief;
+      if (brief?.reviseDefinitions?.length) {
+        const run = state.autonomy;
+        const ids = brief.reviseDefinitions;
+        return `Stage scaffold: revise rejected definitions (autonomous mode, so the researcher is not asked). A main result's statement uses ${ids.join(', ')}, and the independent check rejected the current version of ${ids.length > 1 ? 'each' : 'it'}. The verdict:\n${ids.map((id) => `- ${id}: ${brief.verdicts?.[id] ?? `the latest node_check decision on it in ${this.paths.researchRoot}/decisions/`}`).join('\n')}\nRevise ${this.paths.definitions}/<id>.md so it says what the original problem says: fix what the verdict names, keep the ID, status: draft, and change nothing else. Revision ${ids.map((id) => `${(run?.definitionRevisions?.[id] ?? 0) + 1} of ${DEFINITION_REVISIONS} for ${id}`).join(', ')}; the loop checks the new version independently. If it is still rejected after the last one, the run hands back: only the researcher can then confirm or change it. Do not modify other existing assets or definitions; never approve a definition. Run research-maintenance validate and links.${input}${report('complete|question')}`;
+      }
       if (brief?.missingDefinitions?.length && !brief.missing?.length && !brief.incomplete?.length) {
         return `Stage scaffold. These definitions are used but have no file: ${brief.missingDefinitions.join(', ')}. Draft each in ${this.paths.definitions}/<id>.md with type: definition, a title "Definition (concept)", status: draft, source (original, or paper/textbook with paper_id and location when the meaning is taken from a source), depends_on for the definitions it uses, and the defining statement with its notation. When the ID names a hypothesis the results take for granted rather than a concept, add definition_kind: assumption and title it "Assumption (...)"; for notation or a normalization with no ${WORDS.subjective} content, definition_kind: convention and "Convention (...)". Read the results that use it so the definition says what they need; search the library first (${LOOP_COMMAND} library search <words>) and, if a lib_ definition means the same, point the users at it instead of drafting. Do not modify existing assets or definitions; never approve a definition. Run research-maintenance validate and links.${input}${report('complete|question')}`;
       }
@@ -47,8 +54,14 @@ export const sourcesStages = {
     },
     async report(this: Controller, { state, finish, validated }: StageReportContext): Promise<StageResult> {
       await this.extracted((await validated()).added);
+      const revised = state.scaffoldBrief?.reviseDefinitions;
       delete state.scaffoldBrief;
       await this.stashStageFiles();
+      if (revised?.length && state.autonomy) {
+        state.autonomy.definitionRevisions = { ...state.autonomy.definitionRevisions, ...Object.fromEntries(revised.map((id) => [id, (state.autonomy!.definitionRevisions?.[id] ?? 0) + 1])) };
+        await this.event('definitions_revised', { ids: revised });
+        return finish(`Revision recorded; the loop checks ${revised.join(', ')} again. Continue with next.`, 'select');
+      }
       return finish('Scaffold recorded. Next: sources.', 'sources');
     },
   },

@@ -1,6 +1,6 @@
 import { LOOP_COMMAND } from '../executors/AgentProviders';
 import { parseMarkdown } from '../protocol/frontmatter';
-import { GoalAssessment, LoopStage, LoopState, QuestionKind } from './state';
+import { AutonomousRun, GoalAssessment, HandOverKind, LoopStage, LoopState, QuestionKind, RunOutcome } from './state';
 import { ASSESSMENT_PATH } from '../store/files';
 import { isApproved } from '../protocol/records';
 import { AUXILIARY_TYPES, QUESTION_IDEA_KIND, TARGET_TYPES, TARGET_TYPE_LIST } from '../protocol/families';
@@ -17,6 +17,16 @@ import type { Controller } from './Controller';
 
 /** What spends an attempt, as the workflows say (Workflow.attempt), e.g. "an executed plan or a search round is one". */
 const spends = () => workflows().map((workflow) => workflow.attempt).filter(Boolean).join('; ');
+
+/** Said to an agent that tries to go on after a run handed back without the researcher's permit. */
+export const RENEWAL_REFUSED = 'The autonomous run handed the loop back to the researcher; only they can start a new one (the dashboard, or a new message from them in this chat). Do not resume, extend, or restart it yourself: tell them briefly what was done and stop.';
+
+/** e.g. "Main results: 3 of 5 proved, 1 set aside, 1 open." */
+export function outcomeText(outcome: RunOutcome): string {
+  if (!outcome.required) return 'No main results are listed yet.';
+  const parts = [outcome.setAside ? `${outcome.setAside} set aside` : '', outcome.refuted ? `${outcome.refuted} refuted` : '', outcome.open ? `${outcome.open} open` : ''].filter(Boolean);
+  return `Main results: ${outcome.established} of ${outcome.required} ${WORDS.established}${parts.length ? `, ${parts.join(', ')}` : ''}.`;
+}
 
 /**
  * Bounded autonomy: the delegated attempt budget and the goal revisions it allows (App. B).
@@ -38,15 +48,72 @@ export class Autonomy {
       if (state.autonomy) { delete state.autonomy; await this.save(); await this.event('autonomy_off'); }
       return undefined;
     }
-    if (!state.autonomy) { state.autonomy = { startedAt: this.now(), spent: 0 }; await this.save(); await this.event('autonomy_started'); }
-    return state.autonomy.handedOverAt ? undefined : state.autonomy;
+    if (!state.autonomy) await this.openRun();
+    return state.autonomy!.handedOverAt ? undefined : state.autonomy;
+  }
+
+  /** Begin an autonomous run now; its time is up after `hours` (the setting unless the researcher chose otherwise; 0 means no limit). */
+  async openRun(this: Controller, hours?: number): Promise<AutonomousRun> {
+    const state = this.require();
+    const limit = hours ?? (await this.loopSettings()).autonomyHours;
+    const startedAt = this.now();
+    state.autonomy = { startedAt, spent: 0, ...(limit > 0 ? { deadline: new Date(Date.parse(startedAt) + limit * 3600_000).toISOString() } : {}) };
+    delete state.renewal;
+    await this.save();
+    await this.event('autonomy_started', { deadline: state.autonomy.deadline });
+    return state.autonomy;
   }
 
   /** Why the autonomous run is over, or undefined while budget and time remain. */
-  autonomyOver(this: Controller, run: NonNullable<LoopState['autonomy']>, settings: LoopSettings): string | undefined {
-    if (run.spent >= settings.autonomyBudget) return `it spent its budget of ${settings.autonomyBudget} attempt(s)`;
-    if (settings.autonomyHours > 0 && Date.parse(this.now()) - Date.parse(run.startedAt) >= settings.autonomyHours * 3600_000) return `it reached its time limit of ${settings.autonomyHours} hour(s)`;
+  autonomyOver(this: Controller, run: AutonomousRun, settings: LoopSettings): { kind: HandOverKind; text: string } | undefined {
+    if (run.spent >= settings.autonomyBudget) return { kind: 'budget', text: `it spent its budget of ${settings.autonomyBudget} attempt(s)` };
+    if (this.timeUp(run)) return { kind: 'time', text: 'it reached its time limit' };
     return undefined;
+  }
+
+  /** Whether the run's time is up. */
+  timeUp(this: Controller, run: AutonomousRun): boolean {
+    return Boolean(run.deadline) && Date.parse(this.now()) >= Date.parse(run.deadline!);
+  }
+
+  /**
+   * Hand back a running autonomous run whose time is up, wherever the agent is: called by the hooks
+   * on every tool call and stop, and by the host's timer, so a long stage or a quiet chat still ends
+   * on time. Returns the hand-back message when it handed back now.
+   */
+  async endIfDue(this: Controller): Promise<string | undefined> {
+    const state = this.state;
+    const run = state?.autonomy;
+    if (!state || !run || run.handedOverAt || state.status !== 'running' || !this.timeUp(run)) return undefined;
+    return this.handOver('time', 'it reached its time limit');
+  }
+
+  /**
+   * The researcher's permit to open a new run after one handed back (a dashboard button, or their
+   * own message in the chat). Only while a run has handed back; it is used once.
+   */
+  async grantRenewal(this: Controller, by: 'dashboard' | 'chat', hours?: number): Promise<boolean> {
+    const state = this.state;
+    if (!state?.autonomy?.handedOverAt) return false;
+    state.renewal = { by, at: this.now(), ...(hours !== undefined ? { hours } : {}) };
+    await this.save();
+    await this.event('autonomy_renewal', { by, hours });
+    return true;
+  }
+
+  /**
+   * Before the loop goes on after an autonomous run handed back: a new run opens only with the
+   * researcher's permit, which this uses up. Without one it refuses, whoever asks (CLI, MCP, or
+   * the dashboard, which grants one first). With autonomous mode turned off there is no run to renew.
+   */
+  async renewRun(this: Controller, byResearcher = false, hours?: number): Promise<void> {
+    const state = this.require();
+    if (!state.autonomy?.handedOverAt) return;
+    if (!(await this.loopSettings()).autonomy.enabled) { delete state.autonomy; delete state.renewal; return; }
+    if (byResearcher) await this.grantRenewal('dashboard', hours);
+    const permit = state.renewal;
+    if (!permit) throw new Error(RENEWAL_REFUSED);
+    await this.openRun(permit.hours);
   }
 
   /** One attempt spent on `assetId`; returns the hand-back message when that was the last one. */
@@ -60,31 +127,89 @@ export class Autonomy {
     const state = this.require();
     if (state.stage === 'batch' && state.current.batch?.items.some((item) => !item.done)) return undefined;
     const over = this.autonomyOver(run, await this.loopSettings());
-    return over ? this.handOver(over) : undefined;
+    return over ? this.handOver(over.kind, over.text) : undefined;
   }
 
-  /** End the autonomous run: a handoff tells the researcher what happened, and the loop pauses for them. */
-  async handOver(this: Controller, reason: string): Promise<string> {
+  /** Where the main results stand: proved (approved with a matching record), set aside, refuted by an approved counterexample, or still open. */
+  async runOutcome(this: Controller): Promise<RunOutcome> {
+    const progress = await this.progress();
+    const required = requiredAssetIds(await this.files.readFile(this.paths.projectMd).catch(() => ''));
+    const setAside = new Set(progress.setAside.map(([id]) => id));
+    const refuted = new Set<string>();
+    for (const [, asset] of progress.assets) if (typeof asset.data.refutes === 'string' && asset.data.status === 'approved') refuted.add(asset.data.refutes);
+    const count = (test: (id: string) => boolean) => required.filter(test).length;
+    const established = count((id) => progress.proved.has(id));
+    const refutedCount = count((id) => !progress.proved.has(id) && refuted.has(id));
+    const setAsideCount = count((id) => !progress.proved.has(id) && !refuted.has(id) && setAside.has(id));
+    return { required: required.length, established, setAside: setAsideCount, refuted: refutedCount, open: required.length - established - refutedCount - setAsideCount };
+  }
+
+  /** Why a run with nothing left to do ends: every main result proved (`done`), or not (`stuck`). */
+  async idleKind(this: Controller): Promise<HandOverKind> {
+    const outcome = await this.runOutcome().catch(() => undefined);
+    return outcome && outcome.required > 0 && outcome.established === outcome.required ? 'done' : 'stuck';
+  }
+
+  /** End the autonomous run: a handoff tells the researcher what happened and how far it got, and the loop pauses for them. */
+  async handOver(this: Controller, kind: HandOverKind, reason: string): Promise<string> {
     const state = this.require();
     const run = state.autonomy!;
     run.handedOverAt = this.now();
+    run.kind = kind;
+    run.note = reason;
+    run.outcome = await this.runOutcome().catch(() => undefined);
     delete run.deciding;
+    delete state.renewal;
     const text = `Autonomous run finished: ${reason}.`;
-    await this.event('autonomy_handover', { reason, spent: run.spent });
+    await this.event('autonomy_handover', { reason, kind, spent: run.spent, ...(run.outcome ? { outcome: run.outcome } : {}) });
     // Each workflow adds what the run left for the researcher to take up (conjectures, in the proof workflow).
     const added = { spent: '', handoff: '', tell: '' };
     for (const workflow of workflows()) {
       const part = await workflow.handover?.call(this, run);
       if (part) { added.spent += part.spent; added.handoff += part.handoff; added.tell += part.tell; }
     }
-    await this.writeHandoff(`${text} ${run.spent} attempt(s) spent${run.revisions ? `; the agent reassessed what the goals still need ${run.revisions} time(s), keeping yours` : ''}${added.spent}.${added.handoff}`);
+    await this.writeHandoff(`${text}${run.outcome ? ` ${outcomeText(run.outcome)}` : ''} ${run.spent} attempt(s) spent${run.revisions ? `; the agent reassessed what the goals still need ${run.revisions} time(s), keeping yours` : ''}${run.wentOn ? `; it went on ${run.wentOn} time(s) with set-aside results brought back rather than stop with budget left` : ''}${added.spent}.${added.handoff}`);
     await this.pause(text);
-    return `${text} The loop is handed back to the researcher: stop working now and tell them briefly what was ${WORDS.established}, what was set aside, and what waits for their review${added.tell}.`;
+    return `${text}${run.outcome ? ` ${outcomeText(run.outcome)}` : ''} The loop is handed back to the researcher: stop working now and tell them briefly what was ${WORDS.established}, what was set aside, and what waits for their review${added.tell}.`;
   }
 
-  autonomyNote(this: Controller, run: NonNullable<LoopState['autonomy']>): string {
+  /**
+   * The run would stop short of its goals with budget left; the researcher wants the budget spent
+   * first. The set-aside results on the way to the open goals come back, sharing what is left, each
+   * told to take an approach unlike its failed plans. Going on costs one attempt itself, so the run
+   * still ends when the budget does. Returns what to tell the agent, or undefined when nothing set
+   * aside stands in the way (or no budget or time is left): then the run hands back.
+   */
+  async goOn(this: Controller, run: AutonomousRun, why: string): Promise<string | undefined> {
+    const state = this.require();
+    const budget = (await this.loopSettings()).autonomyBudget;
+    if (budget - run.spent < 2 || this.timeUp(run)) return undefined;
+    const gap = await this.goalGap(await this.progress());
+    const candidates: string[] = [];
+    for (const id of gap.blockers) {
+      const raw = await this.files.readFile(`${this.paths.assets}/${id}.md`).catch(() => '');
+      try { if (raw && parseMarkdown(raw).data.status === 'draft' && TARGET_TYPES.has(parseMarkdown(raw).data.type)) candidates.push(id); } catch { /* unreadable: left set aside */ }
+    }
+    if (!candidates.length) return undefined;
+    run.spent += 1;
+    await this.event('autonomy_spent', { stage: state.stage, outcome: 'went_on' });
+    const left = budget - run.spent;
+    const chosen = candidates.slice(0, left);
+    const share = Math.max(1, Math.floor(left / chosen.length));
+    for (const id of chosen) {
+      const note = state.parked[id]?.note;
+      await this.allocate(id, Math.min(share, budget - run.spent), `The run went on with budget left (${why}). Take an approach genuinely different from the failed plans${note ? `, one that gets past the recorded obstruction: ${note}` : ''}.`);
+    }
+    run.wentOn = (run.wentOn ?? 0) + 1;
+    await this.save();
+    await this.event('autonomy_went_on', { why, brought: chosen, share });
+    await this.setStage('select', { assetId: undefined, planId: undefined, ...clearSelection() });
+    return `Autonomous run goes on: ${why}, but ${left} attempt(s) of the budget are left and the researcher wants them spent before the run hands back. The loop brought back ${chosen.join(', ')} with ${share} attempt(s) each; their plans must take an approach unlike the failed ones. Continue with ${LOOP_COMMAND} next.`;
+  }
+
+  autonomyNote(this: Controller, run: AutonomousRun): string {
     const settings = this.lastSettings ?? DEFAULT_LOOP_SETTINGS;
-    const until = settings.autonomyHours > 0 ? `, until ${new Date(Date.parse(run.startedAt) + settings.autonomyHours * 3600_000).toISOString()}` : '';
+    const until = run.deadline ? `, until ${run.deadline}` : '';
     return `Autonomous mode (set by the researcher): they are away. Never call ask_researcher or report question; decide every question yourself and say what you chose and why in the report summary. Budget: ${run.spent} of ${settings.autonomyBudget} attempts spent${spends() ? ` (${spends()})` : ''}${until}. When a result's attempts run out, decide yourself whether it deserves more (${LOOP_COMMAND} budget allocate) or should be set aside.`;
   }
 
@@ -162,6 +287,11 @@ export class Autonomy {
     // With a focus, only its open goals count; once all of it is proved, the whole project does again.
     const focus = (state.focus ?? []).filter((id) => required.includes(id));
     const open = focus.length ? focus : required;
+    // What a result rests on: its depends_on, and what a workflow adds (the lemmas of its open routes, say).
+    const extra = new Map<string, string[]>();
+    for (const workflow of workflows()) {
+      for (const [id, ids] of (await workflow.restsOn?.call(this, assets)) ?? []) extra.set(id, [...(extra.get(id) ?? []), ...ids]);
+    }
     const blocks = new Map<string, string[]>();
     const unblocked: string[] = [];
     for (const goal of open) {
@@ -170,7 +300,7 @@ export class Autonomy {
         if (seen.has(id) || established.has(id)) return;
         seen.add(id);
         const deps = assets.get(id)?.data.depends_on;
-        for (const dep of Array.isArray(deps) ? deps as string[] : []) visit(dep);
+        for (const dep of [...(Array.isArray(deps) ? deps as string[] : []), ...(extra.get(id) ?? [])]) visit(dep);
         if (parked.has(id)) blocks.set(id, [...(blocks.get(id) ?? []), goal]);
       };
       visit(goal);
@@ -255,9 +385,11 @@ export class Autonomy {
     const agentChecked: Record<string, string[]> = Object.assign({}, ...workflows().map((workflow) => workflow.checkedAlone?.(events) ?? {}));
     return {
       active: state.status === 'running' && !run.handedOverAt, startedAt: run.startedAt, handedOverAt: run.handedOverAt,
-      reason: run.handedOverAt && typeof handover?.reason === 'string' ? handover.reason : undefined,
+      reason: run.handedOverAt ? run.note ?? (typeof handover?.reason === 'string' ? handover.reason : undefined) : undefined,
+      ...(run.handedOverAt && run.kind ? { kind: run.kind } : {}),
+      ...(run.handedOverAt && run.outcome ? { outcome: run.outcome } : {}),
       spent: run.spent, budget: settings.autonomyBudget,
-      deadline: settings.autonomyHours > 0 ? new Date(Date.parse(run.startedAt) + settings.autonomyHours * 3600_000).toISOString() : undefined,
+      deadline: run.deadline,
       revisions: run.revisions ?? 0, revisionLimit: settings.autonomyRevisions,
       spending: [...spending].map(([id, attempts]) => ({ id, attempts })).sort((a, b) => b.attempts - a.attempts),
       proved: established, setAside, addedGoals, decided,
@@ -346,7 +478,7 @@ export class Autonomy {
     if (kind === 'blocked' && target && await this.isDraftResult(target)) return this.decideStuck(target, `You are stuck on ${target}: ${prompt}`);
     await this.event('autonomy_decided', { kind, assetId: target });
     if (kind === 'goals') {
-      if (!projectSection(await this.files.readFile(this.paths.projectMd).catch(() => ''), 'Main Problem')) return this.handOver('it has no research goal to work on; give one and resume');
+      if (!projectSection(await this.files.readFile(this.paths.projectMd).catch(() => ''), 'Main Problem')) return this.handOver('stuck', 'it has no research goal to work on; give one and resume');
       await this.setStage('draft_project');
       return `Autonomous mode: the researcher is not asked. project.md already states the goal; continue with ${LOOP_COMMAND} next.`;
     }

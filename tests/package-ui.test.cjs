@@ -19,9 +19,9 @@ const { PackageActions } = load('../kernel/src/operations/PackageActions.ts');
 const { Controller } = load('../kernel/src/controller/Controller.ts');
 const { NodeLoopFiles, loadProjectPaths } = load('../kernel/src/host/fsFiles.ts');
 const { approvalDigest } = load('../kernel/src/protocol/records.ts');
-const { LibraryList } = load('../apps/vscode/webview/components/LibraryList.tsx', ['react']);
-const { ImportPackageModal } = load('../apps/vscode/webview/components/ImportPackageModal.tsx', ['react']);
-const { ExportPackageModal } = load('../apps/vscode/webview/components/ExportPackageModal.tsx', ['react']);
+const { LibraryList } = load('../apps/shared/dashboard/src/components/LibraryList.tsx', ['react']);
+const { ImportPackageModal } = load('../apps/shared/dashboard/src/components/ImportPackageModal.tsx', ['react']);
+const { ExportPackageModal } = load('../apps/shared/dashboard/src/components/ExportPackageModal.tsx', ['react']);
 
 const project = (id) => `---\ntype: project\nschema_version: 2\nrequired_results:\n  - id: ${id}\n---\n\n# Project\n\n## Main Problem\n\nX.\n\n## Scope and Assumptions\n\nY.\n\n## Intended Contribution\n\nZ.\n\n## Background\n\nW.\n`;
 
@@ -313,7 +313,7 @@ test('a package imports from git at a tag or branch, with the version its commit
 
 // ---------- this project's citation ----------
 
-const { CitationSection } = load('../apps/vscode/webview/components/SettingsView.tsx', ['react']);
+const { CitationSection } = load('../apps/shared/dashboard/src/components/SettingsView.tsx', ['react']);
 
 test('the citation is read, checked, and saved apart from the bibliography', async () => {
   const { up, base } = projects();

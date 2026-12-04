@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual, pinManualOnDisk } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -27,7 +28,9 @@ const plan = (id, status = 'pending', difference = '') => matter.stringify(`\n##
 const check = (target = 'main_theorem') => matter.stringify('\n## Cases checked\n\n- n = 0 and n = 1\n\n## Limitations\n\nOnly small cases.\n', { type: 'falsification_check', title: `Check ${target}`, target_asset: target, outcome: 'no_counterexample_found' });
 const succeeded = (id) => matter.stringify(`\n## Goal\n\nTarget: [asset](../assets/main_theorem.md)\n\n## Plan\n\n1. [x] Apply reflexivity.\n\n## Verification\n\nCheck the equality.\n\n## Outcome\n\nProof incorporated into main_theorem.\n`, { type: 'plan', title: id, status: 'succeeded', target_asset: 'main_theorem', inspired_by: [], tags: [] });
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,
@@ -41,7 +44,7 @@ function memoryFiles(initial = {}) {
 
 let counter = 0;
 // These tests drive a proof straight to approval; the independent check has its own tests (verify-proof.test.cjs).
-const NO_PROOF_CHECK = JSON.stringify({ version: 1, routeWidth: 0, rigor: { verifyProofs: 'off', verifyExtracted: 'off' } });
+const NO_PROOF_CHECK = JSON.stringify({ version: 1, routeWidth: 0, maxFailedPlans: 3, rigor: { verifyProofs: 'off', verifyExtracted: 'off' } });
 
 function fixture(initial = {}) {
   const files = memoryFiles({ 'research/project.md': '# Project\n\n## Required Results\n', 'research/papers.md': '# Papers\n', '.research-assistant-loop/settings.json': NO_PROOF_CHECK, ...initial });
@@ -533,6 +536,7 @@ function tempProject() {
   write('.research-assistant.json', JSON.stringify(config));
   write('research/project.md', '# Project\n\n## Required Results\n');
   write('research/papers.md', '# Papers\n');
+  pinManualOnDisk(root);
   const run = (args, input) => spawnSync(process.execPath, [cli, ...args, '--project', root], { encoding: 'utf8', input });
   const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
   return { root, write, run, read, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
@@ -617,7 +621,7 @@ test('shared records rebuild parked assets, falsification, and failure counts wh
   await fresh.report({ outcome: 'complete', summary: 'Planned', planId: 'attempt_4' });
   f.map.set('research/plans/attempt_4.md', plan('attempt_4', 'failed', '\n## Difference from failed plans\n\n- attempt_1, attempt_2, attempt_3: compactness instead\n'));
   const result = await fresh.report({ outcome: 'failed', summary: 'Obstructed' });
-  assert.match(result.message, /\(1\/3\)/);
+  assert.match(result.message, /\(1\/5\)/);
   assert.equal(fresh.current.pendingQuestion, undefined);
   // A changed statement is no longer covered by the old check.
   f.map.set('research/assets/main_theorem.md', asset('', { title: 'Main theorem', tags: ['changed'] }).replace('n = n.', 'n + 0 = n.'));

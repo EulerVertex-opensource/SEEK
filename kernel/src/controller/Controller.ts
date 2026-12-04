@@ -1,5 +1,5 @@
 import * as crypto from 'crypto';
-import { LOOP_COMMAND } from '../executors/AgentProviders';
+import { LOOP_COMMAND, PROVIDER_CHOICES } from '../executors/AgentProviders';
 import { ProjectPaths } from '../protocol/config';
 import { PRODUCT_NAME } from '../protocol/vocabulary';
 import { LoopStage, LoopState } from './state';
@@ -198,7 +198,7 @@ export class Controller {
   }
 
   require(): LoopState {
-    if (!this.state) throw new Error(`No research loop has been started. Run: ${LOOP_COMMAND} start --provider claude|codex`);
+    if (!this.state) throw new Error(`No research loop has been started. Run: ${LOOP_COMMAND} start --provider ${PROVIDER_CHOICES}`);
     return this.state;
   }
 

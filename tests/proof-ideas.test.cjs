@@ -66,7 +66,7 @@ test('validate reports broken idea and plan references and incomplete plans', ()
 });
 
 test('node service creates and saves ideas and plans, including a succeeded plan, with valid backlinks', async () => {
-  const built = esbuild.buildSync({ entryPoints: [path.resolve(__dirname, '../apps/vscode/src/services/NodeIndexService.ts')], bundle: true, write: false, platform: 'node', format: 'cjs' });
+  const built = esbuild.buildSync({ entryPoints: [path.resolve(__dirname, '../apps/shared/dashboard/src/server/NodeIndexService.ts')], bundle: true, write: false, platform: 'node', format: 'cjs' });
   const module = { exports: {} };
   new Function('module', 'exports', 'require', built.outputFiles[0].text)(module, module.exports, require);
   const { NodeIndexService } = module.exports;
@@ -129,8 +129,8 @@ test('dashboard separates ideas and plans and allows ideas without an asset', ()
     new Function('module', 'exports', 'require', built.outputFiles[0].text)(module, module.exports, require);
     return module.exports;
   }
-  const { NodeList } = load('../apps/vscode/webview/components/NodeList.tsx');
-  const { CreateNodeModal } = load('../apps/vscode/webview/components/CreateNodeModal.tsx');
+  const { NodeList } = load('../apps/shared/dashboard/src/components/NodeList.tsx');
+  const { CreateNodeModal } = load('../apps/shared/dashboard/src/components/CreateNodeModal.tsx');
   const nodes = [
     { id: 'a', type: 'theorem', title: 'A', status: 'draft', filePath: 'research/assets/a.md', tags: [] },
     { id: 'attempt', type: 'plan', title: 'Attempt', status: 'pending', filePath: 'research/plans/attempt.md', tags: [] },
@@ -249,7 +249,7 @@ test('the dashboard index marks a succeeded plan outdated once its target proof 
     new Function('module', 'exports', 'require', built.outputFiles[0].text)(module, module.exports, require);
     return module.exports;
   };
-  const { NodeIndexService } = load('../apps/vscode/src/services/NodeIndexService.ts');
+  const { NodeIndexService } = load('../apps/shared/dashboard/src/server/NodeIndexService.ts');
   const { evidenceDigest } = load('../kernel/src/protocol/digests.ts');
   const p = project();
   try {

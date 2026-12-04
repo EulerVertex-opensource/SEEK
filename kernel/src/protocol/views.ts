@@ -97,7 +97,7 @@ export type GraphAction =
   /** Agent work stays in the chat: the extension copies the prompt and opens the chat. */
   | { action: 'agent'; prompt: string }
   /** Loop controls the researcher may use from the dashboard. */
-  | { action: 'loop'; op: 'start' | 'resume' | 'extend' | 'openChat'; goal?: string }
+  | { action: 'loop'; op: 'start' | 'resume' | 'extend' | 'openChat' | 'renew'; goal?: string; hours?: number }
   | { action: 'syncPull' }
   /** The researcher read a result marked for re-check again, and it still holds. */
   | { action: 'confirmRecheck'; id: string }

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -22,7 +23,9 @@ const project = '---\ntype: project\nschema_version: 2\nrequired_results:\n  - i
 const asset = (statement = 'For every natural number n, n = n.') => matter.stringify(`\n## Statement\n\n${statement}\n`, { type: 'theorem', title: 'Main theorem', status: 'draft', source: { kind: 'original' }, depends_on: [], uses_definitions: [], tags: [] });
 const SETTINGS = '.research-assistant-loop/settings.json';
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,

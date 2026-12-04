@@ -10,7 +10,7 @@
 
 **Long-term mathematical research with AI agents, run as an engineering project.**
 
-SEEK-MATH keeps a research project's claims, definitions, ideas, proof attempts, and reviews as versioned Markdown files in Git, next to your LaTeX. Claude Code or Codex does the mathematical work, the extension coordinates it and checks every step, and you set the goals and decide what is accepted. A new agent session, or a collaborator, picks up exactly where the last one stopped: what has been tried, which lemmas are available, and which assumptions have changed.
+SEEK-MATH keeps a research project's claims, definitions, ideas, proof attempts, and reviews as versioned Markdown files in Git, next to your LaTeX. Claude Code, Codex, or Antigravity does the mathematical work, the extension coordinates it and checks every step, and you set the goals and decide what is accepted. A new agent session, or a collaborator, picks up exactly where the last one stopped: what has been tried, which lemmas are available, and which assumptions have changed.
 
 SEEK-MATH is the mathematics edition of SEEK (Science Exploration Engine Kernel). It is a preview: features and the interface may still change, and `research-maintenance migrate` upgrades projects written by earlier versions.
 
@@ -31,7 +31,7 @@ You decide how involved you are: review everything, approve only what is not rou
 ## Requirements
 
 - **VS Code** 1.85 or newer.
-- **Claude Code** ([extension](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)) or **Codex** ([extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)), signed in. The agent does the research; SEEK-MATH works with either.
+- **Claude Code** ([extension](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code)), **Codex** ([extension](https://marketplace.visualstudio.com/items?itemName=openai.chatgpt)), or **Antigravity**, signed in. The agent does the research; SEEK-MATH works with any of them. SEEK-MATH also comes for the Antigravity App, as a plugin with the same dashboard; see the [repository](README.md#install).
 - **Node.js** 20 or newer on your `PATH`: the agents run SEEK-MATH's research-loop scripts, hooks, and MCP bridge with `node`.
 - **Git**, and a LaTeX project in a Git repository. For an Overleaf project, use Overleaf's Git integration (available on Overleaf's paid plans) and work in a local clone.
 - Optional: a TeX distribution with `latexmk` (TeX Live or MacTeX) to build and preview the PDF inside VS Code, and the [LaTeX Workshop](https://marketplace.visualstudio.com/items?itemName=James-Yu.latex-workshop) extension for editing.
@@ -41,7 +41,7 @@ You decide how involved you are: review everything, approve only what is not rou
 1. Clone your LaTeX project (for Overleaf, through its Git integration) and open the folder in VS Code.
 2. Run **SEEK-MATH: Open Dashboard** from the Command Palette, open **Project goals**, and choose **Initialize Shared Research Scaffold**. SEEK-MATH finds your main `.tex` file and bibliography, and never overwrites existing files.
 3. Commit and push the new `research/` folder, `.research-assistant.json`, and `.gitignore`. Generated agent setup and local settings stay out of Git.
-4. Run **SEEK-MATH: Start Research Loop**, choose Claude Code or Codex, and enter `/research-loop` in Claude Code (`$research-loop` in Codex).
+4. Run **SEEK-MATH: Start Research Loop**, choose the agent, and enter `/research-loop` in its chat (`$research-loop` in Codex).
 5. Answer the agent's questions about your goals. From then on, **Needs you** on the dashboard lists everything that waits for you.
 
 Collaborators who use the same extension version clone the project and run **SEEK-MATH: Refresh Project Setup**. [Getting started](docs/getting-started.md) covers the setup in detail.
@@ -89,7 +89,7 @@ The research loop's own policy (involvement, thoroughness, search, parallel rout
 
 - SEEK-MATH collects no telemetry and makes no network requests of its own. It reaches the network only through Git, when you pull or publish.
 - Your research files stay in your project folder and in the Git remotes you choose. What you study in the teaching chat is recorded on your computer only.
-- The agent you choose (Claude Code or Codex) reads the research and manuscript files it works on, under that service's terms. SEEK-MATH prepares that context; it does not send it anywhere itself.
+- The agent you choose (Claude Code, Codex, or Antigravity) reads the research and manuscript files it works on, under that service's terms. SEEK-MATH prepares that context; it does not send it anywhere itself.
 
 ## Documentation
 

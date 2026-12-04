@@ -10,7 +10,7 @@ importers:
     devDependencies:
       '@seek/cli':
         specifier: workspace:*
-        version: link:apps/cli
+        version: link:apps/shared/cli
       '@seek/kernel':
         specifier: workspace:*
         version: link:kernel
@@ -63,47 +63,65 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  apps/cli:
+  apps/antigravity:
     dependencies:
+      '@seek/cli':
+        specifier: workspace:*
+        version: link:../shared/cli
+      '@seek/dashboard':
+        specifier: workspace:*
+        version: link:../shared/dashboard
       '@seek/kernel':
         specifier: workspace:*
         version: link:../../kernel
       '@seek/manuscript':
         specifier: workspace:*
         version: link:../../capabilities/manuscript
+      jsonc-parser:
+        specifier: 3.3.1
+        version: 3.3.1
+
+  apps/shared/cli:
+    dependencies:
+      '@seek/kernel':
+        specifier: workspace:*
+        version: link:../../../kernel
+      '@seek/manuscript':
+        specifier: workspace:*
+        version: link:../../../capabilities/manuscript
       '@seek/proof':
         specifier: workspace:*
-        version: link:../../workflows/proof
+        version: link:../../../workflows/proof
       '@seek/sync':
         specifier: workspace:*
-        version: link:../../capabilities/sync
+        version: link:../../../capabilities/sync
+      jsonc-parser:
+        specifier: 3.3.1
+        version: 3.3.1
 
-  apps/vscode:
+  apps/shared/dashboard:
     dependencies:
       '@seek/cli':
         specifier: workspace:*
         version: link:../cli
       '@seek/kernel':
         specifier: workspace:*
-        version: link:../../kernel
+        version: link:../../../kernel
       '@seek/manuscript':
         specifier: workspace:*
-        version: link:../../capabilities/manuscript
+        version: link:../../../capabilities/manuscript
       '@seek/proof':
         specifier: workspace:*
-        version: link:../../workflows/proof
+        version: link:../../../workflows/proof
       '@seek/sync':
         specifier: workspace:*
-        version: link:../../capabilities/sync
+        version: link:../../../capabilities/sync
       jsonc-parser:
         specifier: 3.3.1
         version: 3.3.1
       katex:
         specifier: 0.17.0
         version: 0.17.0
-      marked:
-        specifier: 18.0.4
-        version: 18.0.4
       pdfjs-dist:
         specifier: 4.10.38
         version: 4.10.38
@@ -125,6 +143,33 @@ importers:
       remark-math:
         specifier: 6.0.0
         version: 6.0.0
+
+  apps/vscode:
+    dependencies:
+      '@seek/cli':
+        specifier: workspace:*
+        version: link:../shared/cli
+      '@seek/dashboard':
+        specifier: workspace:*
+        version: link:../shared/dashboard
+      '@seek/kernel':
+        specifier: workspace:*
+        version: link:../../kernel
+      '@seek/manuscript':
+        specifier: workspace:*
+        version: link:../../capabilities/manuscript
+      '@seek/proof':
+        specifier: workspace:*
+        version: link:../../workflows/proof
+      '@seek/sync':
+        specifier: workspace:*
+        version: link:../../capabilities/sync
+      jsonc-parser:
+        specifier: 3.3.1
+        version: 3.3.1
+      marked:
+        specifier: 18.0.4
+        version: 18.0.4
     devDependencies:
       '@types/react':
         specifier: 18.3.30

@@ -11,12 +11,13 @@ function load(file) {
   return module.exports;
 }
 
-const { buildHooksFile, buildProjectMcpJson, upsertCodexMcpTable } = load('../apps/vscode/src/services/AgentIntegrationCore.ts');
+const { buildHooksFile, buildProjectMcpJson, upsertCodexMcpTable } = load('../apps/shared/cli/src/project/AgentIntegrationCore.ts');
 const { AGENT_PROVIDERS, PROVIDER_IDS, loopScriptPath, chatHint, invocation } = load('../kernel/src/executors/AgentProviders.ts');
-const { GENERATED_START, GENERATED_END, claudeMdForAgentsMd, upsertGeneratedSection } = load('../apps/vscode/src/agentInstructions.ts');
+const { buildClaudeUnattended, buildCodexUnattended, CLAUDE_UNATTENDED_ALLOW } = load('../apps/shared/cli/src/project/UnattendedConfig.ts');
+const { GENERATED_START, GENERATED_END, claudeMdForAgentsMd, upsertGeneratedSection } = load('../apps/shared/cli/src/project/agentInstructions.ts');
 
-test('registry covers both agents and derives paths and hints from one table', () => {
-  assert.deepEqual(PROVIDER_IDS, ['claude', 'codex']);
+test('registry covers every agent and derives paths and hints from one table', () => {
+  assert.deepEqual(PROVIDER_IDS, ['claude', 'codex', 'antigravity']);
   assert.equal(loopScriptPath('/repo', 'claude'), '/repo/.claude/skills/research-loop/scripts/research-loop.cjs');
   assert.equal(loopScriptPath('/repo', 'codex', 'research-loop-mcp.cjs'), '/repo/.agents/skills/research-loop/scripts/research-loop-mcp.cjs');
   assert.equal(invocation('codex'), '$research-loop');
@@ -40,7 +41,7 @@ for (const id of ['claude', 'codex']) {
     assert.equal(parsed.hooks.Stop.length, 2);
     assert.equal(parsed.hooks.Stop[0].hooks[0].command, 'echo mine');
     assert.ok(parsed.hooks.Stop[1].hooks[0].command.includes(script));
-    assert.equal(parsed.hooks.PreToolUse[0].matcher, spec.writeToolMatcher);
+    assert.equal(parsed.hooks.PreToolUse[0].matcher, spec.preToolUseMatcher);
     assert.equal(parsed.hooks.SessionStart[0].matcher, 'startup|resume|clear|compact');
     assert.equal(Boolean(parsed.hooks.SessionEnd?.[0]?.hooks[0].command.includes(script)), spec.sessionEndHook);
     assert.equal(Boolean(parsed.hooks.PreCompact?.[0]?.hooks[0].command.includes(script)), spec.preCompactHook);
@@ -86,4 +87,22 @@ test('CLAUDE.md gives way to AGENTS.md: the old generated copy is dropped, own t
   const importsItself = '@AGENTS.md\n\n## Claude Code\nUse plan mode.\n';
   assert.equal(claudeMdForAgentsMd(importsItself), importsItself);
   assert.equal(claudeMdForAgentsMd(`${importsItself}\n${generated}`), importsItself);
+});
+
+test('autonomous mode: the agents\' project settings never stop to ask, and lose it when the mode is off', () => {
+  // Claude Code: allow rules beside the researcher's own, whose other settings stay.
+  const theirs = JSON.stringify({ permissions: { allow: ['Bash(ls)'], deny: ['Read(./secret)'] } });
+  const on = JSON.parse(buildClaudeUnattended(theirs, true));
+  assert.deepEqual(on.permissions.allow, ['Bash(ls)', ...CLAUDE_UNATTENDED_ALLOW]);
+  assert.deepEqual(on.permissions.deny, ['Read(./secret)']);
+  assert.equal(buildClaudeUnattended(JSON.stringify(on, null, 2) + '\n', true), JSON.stringify(on, null, 2) + '\n', 'idempotent');
+  assert.deepEqual(JSON.parse(buildClaudeUnattended(JSON.stringify(on), false)).permissions.allow, ['Bash(ls)']);
+  assert.equal(buildClaudeUnattended('', false), '', 'nothing written for a project that never had it');
+  // Codex: never ask, workspace sandbox; the researcher's own top-level key stays theirs.
+  const toml = 'model = "x"\n\n[mcp]\na = 1\n';
+  const codex = buildCodexUnattended(toml, true);
+  assert.match(codex, /^# >>> SEEK autonomous mode[^\n]*\napproval_policy = "never"\nsandbox_mode = "workspace-write"\n# <<< SEEK autonomous mode\n\nmodel = "x"\n\n\[mcp\]\na = 1\n$/);
+  assert.equal(buildCodexUnattended(codex, true), codex, 'idempotent');
+  assert.equal(buildCodexUnattended(codex, false), 'model = "x"\n\n[mcp]\na = 1\n');
+  assert.doesNotMatch(buildCodexUnattended('approval_policy = "on-request"\n', true), /approval_policy = "never"/, 'a key the researcher set is not set twice');
 });

@@ -5,6 +5,7 @@ import { LoopState } from './state';
 import { clearSelection, hasContextPack, stageSpec } from './stages';
 import { workflows } from './workflows';
 import { CONTEXT_PACK_PATH } from '../store/files';
+import { WORDS } from '../protocol/vocabulary';
 
 /**
  * One step of the research loop: compute or confirm the current stage and return the instruction
@@ -16,7 +17,12 @@ export class Step {
   /** Compute or confirm the current stage and return the instruction for the agent. */
   async next(this: Controller): Promise<NextResult> {
     const state = this.require();
-    if (state.status !== 'running') return this.result(`The loop is ${state.status}. Run: ${LOOP_COMMAND} resume`);
+    if (state.status !== 'running') {
+      // Paused by the loop itself (a run handed back): the agent may not resume; say why.
+      const run = state.autonomy;
+      if (state.status === 'paused' && run?.handedOverAt) return this.result(`Autonomous run finished: ${run.note ?? 'it handed back'}. The loop is back with the researcher; only they can start a new run. Stop working now and tell them briefly where things stand.`);
+      return this.result(`The loop is ${state.status}. Run: ${LOOP_COMMAND} resume`);
+    }
     await this.resolveOverdueQuestion();
     const run = await this.autonomy();
     if (run) {
@@ -29,7 +35,7 @@ export class Step {
         if (state.status !== 'running') return this.result(state.lastError ?? undefined);
       }
       const over = this.autonomyOver(run, await this.loopSettings());
-      if (over) return this.result(await this.handOver(over));
+      if (over) return this.result(await this.handOver(over.kind, over.text));
       if (run.deciding && (state.parked[run.deciding] || !(await this.isDraftResult(run.deciding)))) { delete run.deciding; await this.save(); }
       if (run.deciding && state.stage !== 'batch') return this.result(await this.decisionInstruction(run.deciding));
     }
@@ -69,12 +75,21 @@ export class Step {
       if (begun === 'again') return this.next();
       if (typeof begun === 'string') return this.result(begun);
       await this.setStage(selection.stage, patch);
-      if (selection.stage === 'scaffold') state.scaffoldBrief = { missing: selection.missing, incomplete: selection.incomplete, ...(selection.missingDefinitions?.length ? { missingDefinitions: selection.missingDefinitions } : {}) };
+      if (selection.stage === 'scaffold') state.scaffoldBrief = { missing: selection.missing, incomplete: selection.incomplete, ...(selection.missingDefinitions?.length ? { missingDefinitions: selection.missingDefinitions } : {}), ...(selection.reviseDefinitions?.length ? { reviseDefinitions: selection.reviseDefinitions, verdicts: selection.verdicts } : {}) };
       if (selection.stage === 'waiting') { state.lastError = selection.reason; state.waitingOn = selection.waitingOn; }
-      if (selection.stage === 'waiting' || selection.stage === 'ready') await this.save();
+      // The scaffold brief is read again when the agent reports, by another process: it is saved with the stage.
+      if (selection.stage === 'waiting' || selection.stage === 'ready' || selection.stage === 'scaffold') await this.save();
       // An autonomous run with nothing else to do: a reassessment of the goals, or a workflow's own work (Workflow.whenIdle), before it hands back.
-      if (selection.stage === 'waiting' && run && !(await this.assessGoals(run)) && !(await this.idleWork(run, selection.reason))) return this.result(await this.handOver(`nothing is left that it can do on its own (${selection.reason})`));
-      if (selection.stage === 'ready' && run) await this.idleWork(run);
+      if (selection.stage === 'waiting' && run && !(await this.assessGoals(run)) && !(await this.idleWork(run, selection.reason))) {
+        // With budget left the run goes on (Autonomy.goOn), unless it waits on a definition only the researcher can settle.
+        const researcherOnly = selection.waitingOn?.some((item) => item.kind === 'approval' && item.detail === 'definition');
+        const going = researcherOnly ? undefined : await this.goOn(run, `nothing was left that it could do on its own (${selection.reason})`);
+        if (!going) return this.result(await this.handOver('stuck', `nothing is left that it can do on its own (${selection.reason})`));
+        const next = await this.next();
+        return { ...next, instruction: `${going}\n\n${next.instruction}` };
+      }
+      // Every goal is done: the run hands back at once, unless the researcher allowed a workflow more work (conjectures to explore).
+      if (selection.stage === 'ready' && run && !(await this.idleWork(run))) return this.result(await this.handOver('done', `every main result is ${WORDS.established} and accepted`));
     }
     // A stage may wait on something before its instruction (StageSpec.prepare).
     const waiting = await stageSpec(state.stage)?.prepare?.call(this);

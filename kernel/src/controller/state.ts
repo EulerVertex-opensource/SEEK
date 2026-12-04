@@ -107,6 +107,38 @@ export interface TargetProgress {
 }
 
 /** The loop's run state; a workflow adds the state it keeps by augmenting this interface. */
+/** Why an autonomous run handed the loop back. */
+export type HandOverKind = 'done' | 'stuck' | 'budget' | 'time';
+export const HAND_OVER_KINDS: readonly HandOverKind[] = ['done', 'stuck', 'budget', 'time'];
+
+/** Where the main results stood when a run handed back: how many there are, and how many of them are in each state. */
+export interface RunOutcome { required: number; established: number; setAside: number; refuted: number; open: number }
+
+/**
+ * An autonomous run: when it began and when its time is up (absent without a limit), the attempts
+ * it spent, the asset whose allotment ran out and waits on the agent's own decision, the
+ * reassessments of the goals it made, and when and why it handed the loop back, with where the
+ * main results stood then.
+ */
+export interface AutonomousRun {
+  startedAt: string;
+  deadline?: string;
+  spent: number;
+  deciding?: string;
+  revisions?: number;
+  /** Times the run went on rather than stop short of its goals with budget left, bringing set-aside results back (Autonomy.goOn). */
+  wentOn?: number;
+  assessment?: GoalAssessment;
+  handedOverAt?: string;
+  /** Why it handed back (`note` says it in words), and the main results at that moment. */
+  kind?: HandOverKind;
+  note?: string;
+  outcome?: RunOutcome;
+  explored?: number;
+  /** Times the agent revised each main result's definition the independent check rejected (at most DEFINITION_REVISIONS). */
+  definitionRevisions?: Record<string, number>;
+}
+
 export interface LoopState {
   version: 2;
   runId: string;
@@ -119,7 +151,7 @@ export interface LoopState {
   current: CurrentWork;
   /** What the loop keeps per result between stages. */
   progress: Record<string, TargetProgress>;
-  scaffoldBrief?: { missing?: string[]; incomplete?: string[]; missingDefinitions?: string[] };
+  scaffoldBrief?: { missing?: string[]; incomplete?: string[]; missingDefinitions?: string[]; reviseDefinitions?: string[]; verdicts?: Record<string, string> };
   /** Definitions drafted to fill a gap while the researcher asked to be waited for (rigor.missingDefinitions: wait). */
   awaitingDefinitions?: string[];
   parked: Record<string, { reason: string; at: string; note?: string }>;
@@ -146,7 +178,14 @@ export interface LoopState {
    * and set aside at the latest one (`id@parkedAt`) and the results it brought back there, and
    * when it handed the loop back.
    */
-  autonomy?: { startedAt: string; spent: number; deciding?: string; revisions?: number; assessment?: GoalAssessment; handedOverAt?: string; explored?: number };
+  autonomy?: AutonomousRun;
+  /**
+   * The researcher's one-time permit to open a new autonomous run after one handed back: given by
+   * a button in the dashboard, or by their own new message in the chat (recorded by the hook).
+   * `resume`, `extend`, and `start` consume it; without one they refuse. `hours` is the new run's
+   * time limit when the researcher chose one other than the setting.
+   */
+  renewal?: { by: 'dashboard' | 'chat'; at: string; hours?: number };
   /** The required results the researcher wants first: selection works toward them before the rest, and an autonomous reassessment weighs them alone. */
   focus?: string[];
   startedAt: string;

@@ -100,6 +100,25 @@ export function computeLoopHealth(input: HealthInput): LoopHealth {
   const batchOpen = state.stage === 'batch' ? (state.current.batch?.items ?? []).filter((item) => !item.done) : [];
   const doing = batchOpen.length ? `working on ${batchOpen.map((item) => title(item.assetId)).join(', ')} side by side` : stageText(state.stage, state.current.assetId ? title(state.current.assetId) : undefined, state.current.search?.mode);
 
+  const run = state.autonomy;
+  if (state.status === 'paused' && run?.handedOverAt && run.kind) {
+    const outcome = run.outcome;
+    const counts = outcome ? [outcome.setAside ? `${outcome.setAside} set aside` : '', outcome.refuted ? `${outcome.refuted} refuted` : '', outcome.open ? `${outcome.open} not finished` : ''].filter(Boolean).join(', ') : '';
+    const done = outcome ? `${outcome.established} of ${plural(outcome.required, 'main result')} proved${counts ? ` (${counts})` : ''}` : '';
+    const why = ({ done: 'every main result is proved and accepted', stuck: 'nothing was left that it could do on its own', budget: 'its attempt budget was used up', time: 'its time was up' } as Record<string, string>)[run.kind] ?? `it stopped (${run.note ?? run.kind})`;
+    const renew = run.kind === 'budget' || run.kind === 'time';
+    const buttons: AttentionButton[] = run.kind === 'done'
+      ? [{ label: 'Add a goal', action: { action: 'loop', op: 'extend' }, kind: 'primary' }]
+      : renew ? [{ label: 'Run 6 more hours', action: { action: 'loop', op: 'renew', hours: 6 }, kind: 'primary' }, { label: 'Longer…', action: { action: 'loop', op: 'renew' }, kind: 'secondary' }]
+      : [{ label: 'Start another run', action: { action: 'loop', op: 'resume' }, kind: 'primary' }];
+    return { ...base, key: 'paused', turn: 'researcher', tone: run.kind === 'done' ? 'success' : 'warning', eyebrow: 'Autonomous run over',
+      headline: run.kind === 'done' ? `All done${outcome ? ` (${outcome.established}/${outcome.required})` : ''}: the autonomous run is over; the loop is back with you.` : `Partly done: the autonomous run is over; the loop is back with you.`,
+      body: `The agent worked on its own until ${why}.${done ? ` ${capitalize(done)}.` : ''} Its handoff and this Overview show what it proved, what it set aside, and what waits for your review.${renew ? ' Another run starts with a fresh budget.' : ''}`,
+      buttons, ifIgnored: 'Nothing moves until you start another run.',
+      statusBar: { text: run.kind === 'done' ? 'Research: all done' : `Research: run over — ${done || 'back with you'}`, level: run.kind === 'done' ? 'normal' : 'warning' },
+      signature: `handover:${run.handedOverAt}` };
+  }
+
   if (state.status === 'paused') {
     const reason = state.lastError ?? '';
     const cap = /^Autopilot stopped after (\d+)/.exec(reason);
@@ -230,7 +249,7 @@ export function computeLoopHealth(input: HealthInput): LoopHealth {
     const since = elapsed(activity, now);
     return { ...base, key: 'stalled', turn: 'nobody', tone: 'error', eyebrow: 'Nobody is working right now',
       headline: `The agent stopped responding ${since} ago.`,
-      body: `It was ${doing}. The loop is fine and nothing is lost; the agent’s chat session most likely ended or reached its turn limit.`,
+      body: `It was ${doing}. The loop is fine and nothing is lost; the agent’s chat session most likely ended or reached its turn limit${run && !run.handedOverAt ? ', or it is waiting for you to confirm something in its chat' : ''}.`,
       chain, buttons: [continueButton],
       ifIgnored: 'Nothing moves. The research stays where it is.',
       statusBar: { text: `Research: the agent stopped ${since} ago`, level: 'error' }, signature: `stalled:${state.current.stageStartedAt}` };

@@ -1,7 +1,8 @@
 import { assetClosure, definitionClosure } from './derive/ResearchContext';
-import { Selection, MAX_AUTO_PASSES } from './support';
+import { Selection, MAX_AUTO_PASSES, DEFINITION_REVISIONS, AssetInfo } from './support';
 import { Teaching } from '../teaching/Teaching';
-import { failuresSinceDirection } from '../store/ResearchRecords';
+import { failuresSinceDirection, sortDecisions } from '../store/ResearchRecords';
+import { researchDigest } from '../protocol/digests';
 import { isCited } from '../protocol/schema';
 import { requiredAssetIds, projectSection } from '../protocol/project';
 import { parseMarkdown, stringifyMarkdown } from '../protocol/frontmatter';
@@ -104,7 +105,10 @@ export class TaskSelection {
       // The definitions main results' statements use decide what the goals mean: agree on them before any proof work.
       const toAgree = definitionClosure(required.filter((id) => assets.has(id)), assets, definitions).filter((id) => definitions.has(id) && !definitionAgreed(id));
       for (const id of toAgree) await this.enqueueApproval('definition', id, `A main result’s statement uses it: agree on it before the ${WORDS.evidence}s start.`);
-      if (toAgree.length) return { stage: 'waiting', reason: `Definitions to agree on before ${WORDS.establishing}: ${toAgree.join(', ')}`, waitingOn: toAgree.map((id): WaitingReason => ({ kind: 'approval', target: id, detail: 'definition' })) };
+      // An autonomous run does not wait on the researcher here (autonomousDefinitions).
+      const waitFor = toAgree.length && state.autonomy && !state.autonomy.handedOverAt ? await this.autonomousDefinitions(toAgree, definitions) : toAgree;
+      if (!Array.isArray(waitFor)) return waitFor;
+      if (waitFor.length) return { stage: 'waiting', reason: `Definitions to agree on before ${WORDS.establishing}: ${waitFor.join(', ')}`, waitingOn: waitFor.map((id): WaitingReason => ({ kind: 'approval', target: id, detail: 'definition' })) };
     }
     state.awaitingDefinitions = (state.awaitingDefinitions ?? []).filter((id) => !definitions.has(id) || (!definitionAgreed(id) && !['deprecated', 'archived'].includes(definitions.get(id)!.data.status)));
     if (!state.awaitingDefinitions.length) delete state.awaitingDefinitions;
@@ -202,6 +206,31 @@ export class TaskSelection {
       ...missingDefinitions.map((id): WaitingReason => ({ kind: 'missing_definition', target: id, detail: order.find((asset) => (assets.get(asset)?.data.uses_definitions ?? []).includes(id)) })),
     ];
     return { stage: 'waiting', reason: reasons.join('; ') || 'nothing actionable', waitingOn };
+  }
+
+  /**
+   * An autonomous run meets main results' definitions not yet agreed. One whose current version the
+   * independent check rejected goes back to the agent to revise from the verdict, up to
+   * DEFINITION_REVISIONS times; still rejected after that, the run waits on the researcher, which
+   * hands it back: the definitions decide what the goals mean. Returns the scaffold stage for
+   * revisions, that wait, or the definitions still to wait for (those not checked yet: their check
+   * goes first).
+   */
+  async autonomousDefinitions(this: Controller, toAgree: string[], definitions: Map<string, AssetInfo>): Promise<Selection | string[]> {
+    const run = this.require().autonomy!;
+    const decisions = sortDecisions(await this.decisions());
+    const verdicts: Record<string, string> = {};
+    for (const id of toAgree) {
+      const digest = researchDigest(definitions.get(id)!.raw, 'definition');
+      const verdict = decisions.filter((decision) => decision.kind === 'node_check' && decision.target === id && decision.digest === digest).pop();
+      if (verdict?.reason === 'rejected') verdicts[id] = verdict.text;
+    }
+    const rejected = Object.keys(verdicts);
+    const revise = rejected.filter((id) => (run.definitionRevisions?.[id] ?? 0) < DEFINITION_REVISIONS);
+    if (revise.length) return { stage: 'scaffold', missing: [], incomplete: [], reviseDefinitions: revise, verdicts: Object.fromEntries(revise.map((id) => [id, verdicts[id]])) };
+    // Still rejected after the agent's revisions: what the goals mean is the researcher's call, so the run waits on them (and hands back).
+    if (rejected.length) return { stage: 'waiting', reason: `the independent check still rejects ${rejected.join(', ')} after the agent revised ${rejected.length > 1 ? 'them' : 'it'} ${DEFINITION_REVISIONS} times; a main result's statement uses ${rejected.length > 1 ? 'them' : 'it'}, so only the researcher can confirm or change ${rejected.length > 1 ? 'them' : 'it'}`, waitingOn: rejected.map((id): WaitingReason => ({ kind: 'approval', target: id, detail: 'definition' })) };
+    return toAgree;
   }
 
   /** Verified results the researcher has not studied, when that reaches their `studyAhead` limit; never while the agent works on its own. */

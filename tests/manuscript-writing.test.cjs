@@ -1,44 +1,24 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
-const fsp = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const esbuild = require('esbuild');
 
 const cli = path.resolve(__dirname, '../apps/vscode/out/manuscript-writing.cjs');
-const uri = (fsPath) => ({ fsPath });
-const vscode = {
-  Uri: { joinPath: (base, ...parts) => uri(path.join(base.fsPath, ...parts)) },
-  FileType: { File: 1, Directory: 2 },
-  workspace: {
-    fs: {
-      createDirectory: async (target) => fsp.mkdir(target.fsPath, { recursive: true }),
-      readFile: async (target) => fsp.readFile(target.fsPath),
-      writeFile: async (target, bytes) => fsp.writeFile(target.fsPath, bytes),
-      stat: async (target) => {
-        const value = await fsp.stat(target.fsPath);
-        return { type: value.isDirectory() ? 2 : 1 };
-      },
-    },
-  },
-};
-
 function bundled(file) {
   const built = esbuild.buildSync({
     entryPoints: [path.resolve(__dirname, '..', file)],
-    bundle: true, write: false, platform: 'node', format: 'cjs', external: ['vscode'], mainFields: ['module', 'main'],
+    bundle: true, write: false, platform: 'node', format: 'cjs', mainFields: ['module', 'main'],
   });
   const module = { exports: {} };
-  new Function('require', 'module', 'exports', built.outputFiles[0].text)(
-    (name) => name === 'vscode' ? vscode : require(name), module, module.exports
-  );
+  new Function('require', 'module', 'exports', built.outputFiles[0].text)(require, module, module.exports);
   return module.exports;
 }
 
-const { FileService } = bundled('apps/vscode/src/services/FileService.ts');
-const { ProjectConfigService } = bundled('apps/vscode/src/services/ProjectConfigService.ts');
+const { FileService } = bundled('apps/shared/cli/src/project/FileService.ts');
+const { ProjectConfigService } = bundled('apps/shared/cli/src/project/ProjectConfigService.ts');
 
 function fixture(legacy = false) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'manuscript-writing-'));
@@ -56,7 +36,7 @@ function fixture(legacy = false) {
     },
   };
   fs.writeFileSync(path.join(root, '.research-assistant.json'), JSON.stringify(config));
-  const fileService = new FileService(uri(root));
+  const fileService = new FileService(root);
   const paths = new ProjectConfigService(fileService).resolvePaths(config);
   const at = (relative) => path.join(root, relative);
   const write = (relative, content) => {

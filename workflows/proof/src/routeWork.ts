@@ -53,6 +53,21 @@ export class RouteWork {
   }
 
   /**
+   * The lemmas each result not yet approved rests on through its open routes. A route's lemmas are
+   * not in the result's depends_on until a route proves it, but a set-aside lemma blocks the result
+   * all the same: an autonomous reassessment must see it on the way to the goal.
+   */
+  async routeDependencies(this: Controller, assets: Map<string, AssetInfo>): Promise<Map<string, string[]>> {
+    const found = new Map<string, string[]>();
+    for (const plan of await this.routePlans()) {
+      const target = String(plan.data.target_asset);
+      if (plan.data.status !== 'pending' || !assets.has(target) || assets.get(target)!.data.status === 'approved') continue;
+      found.set(target, [...new Set([...(found.get(target) ?? []), ...routeLemmas(plan.data).filter((id) => assets.has(id))])]);
+    }
+    return found;
+  }
+
+  /**
    * Whether a result is worked on through routes rather than by one plan after another (the same
    * rule as selection): it has an open route; or routes are on and it has routes, a pending request
    * for a round, or it is a main result not yet attempted.

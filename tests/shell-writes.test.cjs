@@ -11,7 +11,7 @@ function load(file) {
   return module.exports;
 }
 
-const { projectShellWrite, shellScriptOf } = load('../apps/cli/src/hooks/ShellWrites.ts');
+const { projectShellWrite, shellScriptOf } = load('../apps/shared/cli/src/hooks/ShellWrites.ts');
 const root = '/work/project';
 const scripts = {
   '/tmp/check.py': 'from sympy import *\nprint(factor(x**2 - 1))\n',

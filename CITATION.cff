@@ -17,7 +17,7 @@ authors:
     given-names: Lihua
   - family-names: Tian
     given-names: Lu
-version: 0.0.4
+version: 0.0.5
 repository-code: "https://github.com/EulerVertex-opensource/SEEK"
 url: "https://github.com/EulerVertex-opensource/SEEK"
 keywords:

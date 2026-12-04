@@ -47,7 +47,7 @@ export type AssetInfo = ContextNode;
  */
 export interface Selections {
   discuss_goals: { note?: string }; draft_project: { note?: string }; review_project: { note?: string }; ready: { note?: string };
-  scaffold: { missing: string[]; incomplete: string[]; missingDefinitions?: string[] };
+  scaffold: { missing: string[]; incomplete: string[]; missingDefinitions?: string[]; reviseDefinitions?: string[]; verdicts?: Record<string, string> };
   waiting: { reason: string; waitingOn: WaitingReason[] };
 }
 export type Selection = { [K in keyof Selections & string]: { stage: K } & Selections[K] }[keyof Selections & string];
@@ -64,6 +64,8 @@ export const GAP_FRONTIER = 3;
 export const EXTENSION_LISTED = 10;
 /** Selection passes after auto approvals; each pass approves at least one request, so this only guards against surprises. */
 export const MAX_AUTO_PASSES = 16;
+/** Times an autonomous run sends a main result's rejected definition back to the agent before it goes on with it as it stands. */
+export const DEFINITION_REVISIONS = 2;
 export const EMPTY_HASH = crypto.createHash('sha256').update('').digest('hex');
 
 /** Where research-loop check writes a pack: never the loop's own pack, which a running loop reads. */

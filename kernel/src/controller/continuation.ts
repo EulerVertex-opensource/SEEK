@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { LOOP_COMMAND } from '../executors/AgentProviders';
+import { LOOP_COMMAND, PROVIDER_CHOICES } from '../executors/AgentProviders';
 import { parseMarkdown } from '../protocol/frontmatter';
 import { evidenceWords } from '../protocol/evidence';
 import { ApprovalRequest } from './state';
@@ -124,7 +124,7 @@ export class Continuation {
       if (state.pendingQuestion) pending.push(`Open question (${state.pendingQuestion.kind}${state.pendingQuestion.assetId ? `, ${state.pendingQuestion.assetId}` : ''}): ${state.pendingQuestion.prompt}`);
       for (const [id, info] of Object.entries(state.parked)) pending.push(`${id} parked (${info.reason})${info.note ? `: ${info.note}` : ''}`);
     }
-    const next = !state ? `Start the loop: ${LOOP_COMMAND} start --provider claude|codex` : state.stage === 'waiting' ? `Waiting on the researcher: ${state.lastError ?? 'see Pending'}` : `Stage ${state.stage}${state.current.assetId ? ` for ${state.current.assetId}` : ''}${state.current.planId ? ` (plan ${state.current.planId})` : ''}: ${this.instruction(state).split('\n')[0]}`;
+    const next = !state ? `Start the loop: ${LOOP_COMMAND} start --provider ${PROVIDER_CHOICES}` : state.stage === 'waiting' ? `Waiting on the researcher: ${state.lastError ?? 'see Pending'}` : `Stage ${state.stage}${state.current.assetId ? ` for ${state.current.assetId}` : ''}${state.current.planId ? ` (plan ${state.current.planId})` : ''}: ${this.instruction(state).split('\n')[0]}`;
     const file = `${this.shared.handoffs}/handoff_${stamp(provenance.created_at)}_${this.shortId()}.md`;
     await this.writeOwned(file, handoffMarkdown({ provenance, stage: state?.stage, workingOn: state?.current.assetId ? [state.current.assetId] : [], completed, pending, next, note }));
     await this.event('handoff', { file });

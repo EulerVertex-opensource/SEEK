@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -13,9 +14,9 @@ function load(file) {
 
 const { Controller } = load('../kernel/src/controller/Controller.ts');
 const { normalizeLoopSettings, applyLoopPatch, validateSettingsPatch, DEFAULT_LOOP_SETTINGS } = load('../kernel/src/protocol/loopSettings.ts');
-const { stopDecision } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
+const { stopDecision } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
 const { computeLoopHealth } = load('../workflows/proof/src/views/loopHealth.ts');
-const { buildGraphPayload } = load('../apps/vscode/src/services/GraphViewModel.ts');
+const { buildGraphPayload } = load('../apps/shared/dashboard/src/server/GraphViewModel.ts');
 
 const paths = { config: '.research-assistant.json', mainTex: 'main.tex', bibliography: 'references.bib', macroFiles: [], notations: null, sections: 'sections', researchRoot: 'research', projectMd: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', library: 'research/library', writingRoot: 'research/writing', writingOutline: 'research/writing/outline.md', writingSections: 'research/writing/sections', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' };
 const project = '---\ntype: project\nschema_version: 2\nrequired_results:\n  - id: main_theorem\n---\n\n# Project\n\n## Main Problem\n\nProve A.\n\n## Scope and Assumptions\n\nNatural numbers.\n\n## Intended Contribution\n\nFind a proof.\n';
@@ -24,7 +25,9 @@ const SETTINGS = '.research-assistant-loop/settings.json';
 const asset = (id, extra = {}) => matter.stringify(`\n## Statement\n\nFor every natural number n, ${id} holds.\n`, { type: 'theorem', title: id, status: 'draft', source: { kind: 'original' }, depends_on: [], uses_definitions: [], tags: [], ...extra });
 const plan = (id, target, status, difference = '') => matter.stringify(`\n## Goal\n\nTarget: [asset](../assets/${target}.md)\n\nProve it.\n\n## Plan\n\n1. [ ] Apply reflexivity.\n\n## Verification\n\nCheck it.\n${difference}${status === 'failed' ? '\n## Failure\n\nThis approach cannot establish it.\n' : ''}`, { type: 'plan', title: id, status, target_asset: target, inspired_by: [], tags: [] });
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,
@@ -65,11 +68,20 @@ async function fail(f, id, difference = '') {
   return f.core.report({ outcome: 'failed', summary: 'Obstructed' });
 }
 
+/** Leave the run one attempt, too little to go on (Autonomy.goOn): with nothing left to do, it hands back. */
+function tightBudget(f) {
+  f.map.set(SETTINGS, JSON.stringify({ ...JSON.parse(f.map.get(SETTINGS)), autonomyBudget: f.core.current.autonomy.spent + 1 }));
+}
+
 const decisions = (f) => [...f.map.entries()].filter(([file]) => file.startsWith('research/decisions/')).map(([, raw]) => matter(raw).data);
 
-test('autonomous mode settings: off by default, fail closed, patched and validated', () => {
-  assert.equal(DEFAULT_LOOP_SETTINGS.autonomy.enabled, false);
-  assert.equal(DEFAULT_LOOP_SETTINGS.autonomyHours, 0, 'no time limit by default');
+test('autonomous mode settings: on by default for 6 hours and 50 attempts, fail closed, patched and validated', () => {
+  assert.equal(DEFAULT_LOOP_SETTINGS.autonomy.enabled, true, 'the loop works on its own by default');
+  assert.equal(DEFAULT_LOOP_SETTINGS.autonomyHours, 6);
+  assert.equal(DEFAULT_LOOP_SETTINGS.autonomyBudget, 50);
+  assert.equal(normalizeLoopSettings({}).settings.autonomy.enabled, true, 'a settings file without the block takes the default');
+  assert.equal(normalizeLoopSettings({ autonomy: {} }).settings.autonomy.enabled, true);
+  assert.equal(normalizeLoopSettings({ autonomy: 'on' }).settings.autonomy.enabled, false, 'a malformed block is off');
   const bad = normalizeLoopSettings({ autonomy: { enabled: 'yes' } });
   assert.equal(bad.settings.autonomy.enabled, false);
   assert.match(bad.problems[0], /autonomy is malformed/);
@@ -100,7 +112,7 @@ test('a stuck result waits on the agent, which gives it more attempts with its o
   await assert.rejects(f.core.report({ outcome: 'complete', summary: 'Planned', planId: 'attempt_x' }), /Decide yourself/);
 
   await assert.rejects(f.core.allocate('main_theorem', 2, ''), /--reason/);
-  await assert.rejects(f.core.allocate('main_theorem', 500, 'Too much.'), /from 1 to 29/);
+  await assert.rejects(f.core.allocate('main_theorem', 500, 'Too much.'), /from 1 to 49/);
   await f.core.allocate('main_theorem', 2, 'Reflexivity fails at n = 0; split off the base case.');
   assert.equal(f.core.current.autonomy.deciding, undefined);
   assert.equal(f.core.current.stage, 'plan');
@@ -161,8 +173,23 @@ test('without autonomous mode, report none at the plan stage asks the researcher
   assert.match(f.core.current.pendingQuestion.prompt, /No new approach is in sight for main_theorem/);
 });
 
-test('setting a result aside leaves nothing to do alone: the loop hands back with a handoff', async () => {
+test('nothing left to do alone, with budget left: the run brings the set-aside result back and goes on', async () => {
   const f = fixture({ autonomyRevisions: 0 });
+  await driveToPlan(f);
+  await fail(f, 'attempt_1');
+  await f.core.park('main_theorem', 'agent_gave_up', 'Reflexivity cannot reach n = 0.');
+  const spent = f.core.current.autonomy.spent;
+  const next = await f.core.next();
+  assert.match(next.instruction, /^Autonomous run goes on: nothing was left that it could do on its own .*brought back main_theorem with \d+ attempt\(s\) each/);
+  assert.equal(f.core.current.status, 'running');
+  assert.equal(f.core.current.parked.main_theorem, undefined, 'brought back');
+  assert.deepEqual([f.core.current.autonomy.spent, f.core.current.autonomy.wentOn, f.core.current.autonomy.handedOverAt], [spent + 1, 1, undefined], 'going on costs an attempt, so the budget still ends the run');
+  assert.deepEqual([next.stage, next.brief.assetId], ['plan', 'main_theorem']);
+  assert.match(decisions(f).filter((d) => d.kind === 'direction').pop().reason, /autonomous/);
+});
+
+test('setting a result aside leaves nothing to do alone, and too little budget to go on: the loop hands back with a handoff', async () => {
+  const f = fixture({ autonomyRevisions: 0, autonomyBudget: 2 });
   await driveToPlan(f);
   await fail(f, 'attempt_1');
   await f.core.park('main_theorem', 'agent_gave_up', 'Reflexivity cannot reach n = 0.');
@@ -174,15 +201,20 @@ test('setting a result aside leaves nothing to do alone: the loop hands back wit
   const health = computeLoopHealth({ state: f.core.current, nodes: [], edges: [], required: [], now: new Date().toISOString() });
   assert.match(health.headline, /autonomous run is over/);
   assert.equal(stopDecision(f.core.current, { session_id: 's' }, undefined).block, false);
+  assert.equal(f.core.current.autonomy.kind, 'stuck');
+  assert.deepEqual(f.core.current.autonomy.outcome, { required: 1, established: 0, setAside: 1, refuted: 0, open: 0 });
+  assert.match(next.instruction, /Main results: 0 of 1 proved, 1 set aside\./);
 
-  await f.core.resume();
-  assert.equal(f.core.current.autonomy, undefined, 'resuming starts a new run');
-  await f.core.next();
-  assert.deepEqual([f.core.current.autonomy.spent, f.core.current.status], [0, 'paused'], 'still nothing to do alone, so it hands back again');
+  await assert.rejects(f.core.resume(), /only they can start a new one/, 'the agent cannot open a new run itself');
+  await f.core.resume({ byResearcher: true });
+  assert.ok(f.core.current.autonomy && !f.core.current.autonomy.handedOverAt, 'the researcher\'s resume starts a new run');
+  const again = await f.core.next();
+  assert.match(again.instruction, /^Autonomous run goes on/, 'the new run has budget to go on');
+  assert.deepEqual([f.core.current.autonomy.spent, f.core.current.status], [1, 'running']);
 });
 
 test('a new goal after a hand-back starts a new autonomous run, and resume and extend reset the continuation count', async () => {
-  const f = fixture({ autonomyRevisions: 0, autonomyConjectures: 0 });
+  const f = fixture({ autonomyRevisions: 0, autonomyConjectures: 0, autonomyBudget: 2 });
   await driveToPlan(f);
   await fail(f, 'attempt_1');
   await f.core.park('main_theorem', 'agent_gave_up', 'Reflexivity cannot reach n = 0.');
@@ -190,9 +222,12 @@ test('a new goal after a hand-back starts a new autonomous run, and resume and e
   assert.ok(f.core.current.autonomy.handedOverAt, 'handed back');
   // A chat that kept the autonomous run going for a long time has a large count; it must not end the next run at its first Stop.
   f.core.current.autopilot.sessions.s = { blocks: 44, lastSignature: '', lastBlockAt: '' };
+  await assert.rejects(f.core.extend('Also prove a weaker form.'), /only they can start a new one/);
+  assert.equal(await f.core.grantRenewal('chat'), true, 'the researcher wrote in the chat');
   await f.core.extend('Also prove a weaker form.');
   assert.equal(f.core.current.status, 'running');
-  assert.equal(f.core.current.autonomy, undefined, 'the handed-back run is over');
+  assert.ok(!f.core.current.autonomy.handedOverAt, 'the handed-back run is over; a new one began');
+  assert.equal(f.core.current.renewal, undefined, 'the permit is used up');
   assert.deepEqual(f.core.current.autopilot.sessions, {});
   await f.core.next();
   assert.ok(f.core.current.autonomy && !f.core.current.autonomy.handedOverAt, 'the extension runs autonomously again');
@@ -231,8 +266,68 @@ test('the time limit ends the run at the next step', async () => {
   const f = fixture({ autonomyHours: 2 }, clock);
   await driveToPlan(f);
   clock.now = '2026-10-25T10:30:00.000Z';
-  assert.match((await f.core.next()).instruction, /time limit of 2 hour\(s\)/);
+  assert.equal(f.core.current.autonomy.deadline, '2026-10-25T10:00:00.000Z', 'the deadline is fixed when the run begins');
+  clock.now = '2026-10-25T10:30:00.000Z';
+  assert.match((await f.core.next()).instruction, /time limit/);
   assert.equal(f.core.current.status, 'paused');
+  assert.equal(f.core.current.autonomy.kind, 'time');
+});
+
+test('the time limit ends the run in the middle of a stage, wherever the agent is', async () => {
+  const clock = { now: '2026-10-25T08:00:00.000Z' };
+  const f = fixture({ autonomyHours: 1 }, clock);
+  await driveToPlan(f);
+  assert.equal(await f.core.endIfDue(), undefined, 'not yet');
+  clock.now = '2026-10-25T09:00:01.000Z';
+  const message = await f.core.endIfDue();
+  assert.match(message, /Autonomous run finished: it reached its time limit/);
+  assert.deepEqual([f.core.current.status, f.core.current.stage, f.core.current.autonomy.kind], ['paused', 'plan', 'time'], 'the stage stays for the next run');
+  assert.equal(await f.core.endIfDue(), undefined, 'only once');
+});
+
+test('a renewal from the researcher gives the new run its own time limit, and is used once', async () => {
+  const clock = { now: '2026-10-25T08:00:00.000Z' };
+  const f = fixture({ autonomyHours: 6 }, clock);
+  await driveToPlan(f);
+  assert.equal(await f.core.grantRenewal('chat'), false, 'no permit while the run is going');
+  clock.now = '2026-10-25T14:00:00.000Z';
+  await f.core.endIfDue();
+  await f.core.resume({ byResearcher: true, hours: 12 });
+  assert.equal(f.core.current.autonomy.deadline, '2026-10-26T02:00:00.000Z');
+  assert.equal(f.core.current.autonomy.spent, 0, 'a fresh budget');
+  clock.now = '2026-10-26T02:00:00.000Z';
+  await f.core.endIfDue();
+  await assert.rejects(f.core.resume(), /only they can start a new one/);
+});
+
+test('stopping and starting again does not reset a run, and needs a permit after a hand-back', async () => {
+  const clock = { now: '2026-10-25T08:00:00.000Z' };
+  const f = fixture({ autonomyHours: 2 }, clock);
+  await driveToPlan(f);
+  await fail(f, 'attempt_1');
+  const { startedAt, spent } = f.core.current.autonomy;
+  await f.core.stop();
+  await f.core.start('claude', { force: true });
+  assert.deepEqual([f.core.current.autonomy.startedAt, f.core.current.autonomy.spent], [startedAt, spent], 'the run in progress carries over');
+  clock.now = '2026-10-25T11:00:00.000Z';
+  await f.core.next();
+  await f.core.stop();
+  await assert.rejects(f.core.start('claude', { force: true }), /only they can start a new one/);
+  clock.now = '2026-10-25T12:00:00.000Z';
+  await f.core.start('claude', { force: true, byResearcher: true });
+  assert.deepEqual([f.core.current.autonomy.startedAt, f.core.current.autonomy.spent, f.core.current.autonomy.handedOverAt], ['2026-10-25T12:00:00.000Z', 0, undefined], 'the researcher\'s start begins afresh');
+});
+
+test('when every goal is done the run hands back at once, as done', async () => {
+  const f = fixture({ autonomyConjectures: 0 });
+  await driveToPlan(f);
+  // The researcher approved the theorem themselves.
+  f.map.set('research/assets/main_theorem.md', asset('main_theorem', { status: 'approved' }));
+  await f.core.recordExisting('asset', 'main_theorem', 'editor');
+  const next = await f.core.next();
+  assert.match(next.instruction, /Autonomous run finished: every main result is proved and accepted\. Main results: 1 of 1 proved\./);
+  assert.deepEqual([f.core.current.status, f.core.current.autonomy.kind], ['paused', 'done']);
+  assert.deepEqual(f.core.current.autonomy.outcome, { required: 1, established: 1, setAside: 0, refuted: 0, open: 0 });
 });
 
 test('a question asked before autonomous mode was turned on is settled the autonomous way', async () => {
@@ -247,6 +342,41 @@ test('a question asked before autonomous mode was turned on is settled the auton
   assert.ok(f.core.current.autonomy, 'the run starts');
 });
 
+test('a main definition the check rejects goes back to the agent twice; still rejected, the run hands back for the researcher to confirm it', async () => {
+  const f = fixture({ rigor: { refuteSearch: 'off', verifyProofs: 'off', agreeDefinitions: 'main' } });
+  const DEF = 'research/definitions/natural.md';
+  const definition = (text) => matter.stringify(`\n${text}\n`, { type: 'definition', title: 'Definition (natural)', status: 'draft', depends_on: [] });
+  await f.core.start('claude', { goal: 'Prove the main theorem.' });
+  f.map.set(paths.projectMd, project);
+  await f.core.report({ outcome: 'complete', summary: 'Drafted' });
+  assert.equal((await f.core.next()).stage, 'scaffold');
+  f.map.set('research/assets/main_theorem.md', asset('main_theorem', { uses_definitions: ['natural'] }));
+  f.map.set(DEF, definition('A natural number is a member of N, with N bounded by K.'));
+  await f.core.report({ outcome: 'complete', summary: 'Scaffolded' });
+  await f.core.report({ outcome: 'none', summary: 'No sources' });
+  for (const round of [1, 2]) {
+    const check = await f.core.next();
+    assert.deepEqual([check.stage, f.core.current.current.node?.id], ['verify_node', 'natural'], `version ${round} is checked`);
+    await f.core.report({ outcome: 'rejected', summary: `Stricter than the problem: drop the bound on N (${round}).` });
+    const revise = await f.core.next();
+    assert.equal(revise.stage, 'scaffold', 'no hand-back: the agent revises it');
+    assert.equal(f.core.current.status, 'running');
+    assert.match(revise.instruction, new RegExp(`revise rejected definitions.*- natural: Stricter than the problem: drop the bound on N \\(${round}\\)\\.`, 's'));
+    assert.match(revise.instruction, new RegExp(`Revision ${round} of 2 for natural`));
+    assert.deepEqual(JSON.parse(f.map.get('.research-assistant-loop/state.json')).scaffoldBrief.reviseDefinitions, ['natural'], 'saved: the report comes from another process');
+    f.map.set(DEF, definition(`A natural number is a member of N (revision ${round}).`));
+    assert.match((await f.core.report({ outcome: 'complete', summary: 'Revised' })).message, /checks natural again/);
+  }
+  assert.equal((await f.core.next()).stage, 'verify_node');
+  await f.core.report({ outcome: 'rejected', summary: 'Still stricter than the problem.' });
+  const ended = await f.core.next();
+  assert.match(ended.instruction, /Autonomous run finished: nothing is left that it can do on its own \(the independent check still rejects natural after the agent revised it 2 times; .*only the researcher can confirm or change it\)/);
+  assert.equal(f.core.current.status, 'paused', 'no proof work rests on a definition the check rejects');
+  assert.ok(f.core.current.autonomy.handedOverAt);
+  assert.ok(f.core.current.approvalQueue.some((item) => item.kind === 'definition' && item.target === 'natural'), 'it waits for the researcher');
+  assert.equal(await f.core.dependenciesApproved({ uses_definitions: ['natural'] }), false);
+});
+
 const weaker = project.replace('  - id: main_theorem\n', '  - id: main_theorem\n  - id: weaker_theorem\n');
 
 async function setAside(f, id = 'main_theorem', attempt = 'attempt_1') {
@@ -259,7 +389,7 @@ async function setAside(f, id = 'main_theorem', attempt = 'attempt_1') {
 }
 
 test('with results set aside, the agent reassesses the goals itself: it adds a weaker goal and keeps the original', async () => {
-  const f = fixture();
+  const f = fixture({ autonomyRevisions: 2 });
   await driveToPlan(f);
   const revise = await setAside(f);
   assert.equal(revise.stage, 'draft_project');
@@ -298,7 +428,13 @@ test('with results set aside, the agent reassesses the goals itself: it adds a w
   await f.core.report({ outcome: 'complete', summary: 'Scaffolded' });
   await f.core.report({ outcome: 'none', summary: 'No sources' });
   await f.core.next();
-  const last = await setAside(f, 'special_case', 'attempt_s1');
+  f.map.set('research/plans/attempt_s1.md', plan('attempt_s1', 'special_case', 'pending'));
+  await f.core.report({ outcome: 'complete', summary: 'Planned', planId: 'attempt_s1' });
+  f.map.set('research/plans/attempt_s1.md', plan('attempt_s1', 'special_case', 'failed'));
+  await f.core.report({ outcome: 'failed', summary: 'Obstructed' });
+  await f.core.park('special_case', 'agent_gave_up', 'No route past the base case.');
+  tightBudget(f);
+  const last = await f.core.next();
   assert.match(last.instruction, /Autonomous run finished: nothing is left/);
   assert.match([...f.map.entries()].filter(([file]) => file.startsWith('research/handoffs/')).map(([, raw]) => raw).join('\n'), /reassessed what the goals still need 2 time\(s\)/);
 });
@@ -346,6 +482,17 @@ test('after its new goal is proved, the agent reassesses again and brings back a
   assert.deepEqual([next.stage, next.brief.assetId], ['plan', 'helper'], 'the dependency goes first');
 });
 
+test('a set-aside lemma of an open route blocks its goal, though the goal does not list it in depends_on', async () => {
+  const f = fixture();
+  await driveToPlan(f);
+  f.map.set('research/assets/helper.md', asset('helper', { type: 'lemma' }));
+  f.map.set('research/plans/route_main.md', matter.stringify('\n## Goal\n\nTarget: [asset](../assets/main_theorem.md)\n\n## Route\n\n- helper: the missing step.\n', { type: 'plan', title: 'Route via helper', status: 'pending', target_asset: 'main_theorem', route_lemmas: ['helper'], route_title: 'Via helper', origin: 'agent', route_round: 1, inspired_by: [], tags: [] }));
+  await f.core.park('helper', 'agent_gave_up', 'No bound on the cross term.');
+  const gap = await f.core.goalGap(await f.core.progress());
+  assert.deepEqual(gap.blockers, ['helper'], 'the route lemma stands in the way, so a reassessment can bring it back');
+  assert.match(gap.brief, /- helper \(agent gave up: No bound on the cross term\.\); blocks main_theorem/);
+});
+
 test('with a focus, the reassessment weighs only what stands in its way, and a narrow frontier points to a supplying lemma', async () => {
   const f = fixture();
   await driveToPlan(f);
@@ -370,12 +517,13 @@ test('with nothing proved or set aside since the last reassessment, the loop han
   const f = fixture({ autonomyRevisions: 3 });
   await driveToPlan(f);
   await setAside(f);
+  tightBudget(f);
   const ended = await addWeakerGoal(f, ['main_theorem']);
   assert.match(ended.instruction, /Autonomous run finished: nothing is left that it can do on its own/);
   assert.deepEqual([f.core.current.status, f.core.current.autonomy.revisions], ['paused', 1]);
 });
 
-test('when no sound revision is in sight the agent says so and the loop hands back, goals unchanged', async () => {
+test('when no sound revision is in sight the agent says so, and the run goes on with the set-aside result while budget is left, goals unchanged', async () => {
   const f = fixture();
   await driveToPlan(f);
   assert.equal((await setAside(f)).stage, 'draft_project');
@@ -387,8 +535,9 @@ test('when no sound revision is in sight the agent says so and the loop hands ba
   await assert.rejects(f.core.report({ outcome: 'none', summary: 'Still nothing.' }), /Add --confirm/);
   await assert.rejects(f.core.report({ outcome: 'none', summary: 'Nothing new.', confirm: true }), /does not mention main_theorem/);
   const { message } = await f.core.report({ outcome: 'none', summary: 'main_theorem: nothing proved since reaches n = 0, and every weakening is trivial.', confirm: true });
-  assert.match(message, /no sound revision of the goals \(Every weakening is either trivial or already known\.\)/, 'the hand-back gives the first reason');
-  assert.equal(f.core.current.status, 'paused');
+  assert.match(message, /^Autonomous run goes on: it found no sound revision of the goals, but \d+ attempt\(s\) of the budget are left.*brought back main_theorem/, 'no hand-back while budget is left');
+  assert.equal(f.core.current.status, 'running');
+  assert.equal(f.core.current.parked.main_theorem, undefined);
   assert.equal(f.core.current.extension, undefined);
   assert.equal(f.core.current.researcherInput, undefined);
   assert.equal(f.map.get(paths.projectMd), project);
@@ -413,6 +562,7 @@ test('the Overview sees the run: budget while it works, and after hand-back what
   f.map.set('research/plans/attempt_w1.md', plan('attempt_w1', 'weaker_theorem', 'succeeded') + '\n## Outcome\n\nProved.\n');
   f.map.set('research/assets/weaker_theorem.md', asset('weaker_theorem') + '\n## Proof\n\nBy induction from n = 1.\n');
   await f.core.report({ outcome: 'proved', summary: 'Proved it' });
+  tightBudget(f);
   const ended = await f.core.next();
   assert.match(ended.instruction, /Autonomous run finished/, 'its one reassessment is used');
 
@@ -424,8 +574,9 @@ test('the Overview sees the run: budget while it works, and after hand-back what
   assert.deepEqual(run.proved, ['weaker_theorem']);
   assert.deepEqual(run.setAside, [{ id: 'main_theorem', note: 'No route past the base case.' }]);
   assert.deepEqual(run.addedGoals, ['weaker_theorem']);
+  assert.equal(run.kind, 'stuck');
 
-  await f.core.resume();
+  await f.core.resume({ byResearcher: true });
   assert.deepEqual(await f.core.agentGoals(), ['weaker_theorem'], 'the agent\'s goals stay marked after the run');
 
   const nodes = [...f.map.keys()].filter((file) => /^research\/assets\/.*\.md$/.test(file)).map((file) => {
@@ -462,7 +613,7 @@ test('autonomous mode checks a library result against its source before using it
   assert.deepEqual((await f.core.autonomySummary()).agentChecked, { definitions: [], citations: ['lib_known'], rechecked: [], proofs: [] });
   await f.core.report({ outcome: 'none', summary: 'No approach in sight.' });
   await f.core.park('main_theorem', 'agent_gave_up', 'Nothing in sight.');
-  f.map.set(SETTINGS, JSON.stringify({ version: 1, routeWidth: 0, rigor: { refuteSearch: 'off', verifyProofs: 'off' }, autonomy: { enabled: true }, autonomyRevisions: 0 }));
+  f.map.set(SETTINGS, JSON.stringify({ version: 1, routeWidth: 0, rigor: { refuteSearch: 'off', verifyProofs: 'off' }, autonomy: { enabled: true }, autonomyRevisions: 0, autonomyBudget: f.core.current.autonomy.spent + 1 }));
   const handed = await f.core.next();
   assert.match(handed.instruction, /approved on an independent agent's check alone/);
   const handoff = [...f.map.entries()].find(([file]) => file.startsWith('research/handoffs/'))[1];

@@ -1,4 +1,4 @@
-import { LOOP_COMMAND } from '../executors/AgentProviders';
+import { LOOP_COMMAND, PROVIDER_CHOICES } from '../executors/AgentProviders';
 import { LoopState, isWaitingForHuman } from './state';
 import { AUTO_APPROVE_RULES } from '../protocol/settings';
 import { AUTONOMOUS_AUTO_APPROVE, describeRigor } from '../protocol/loopSettings';
@@ -41,7 +41,7 @@ export class Status {
    */
   briefStatus(this: Controller, options: { compact?: boolean } = {}): string {
     const state = this.state;
-    if (!state) return `Research loop: not started. Start it with \`${LOOP_COMMAND} start --provider claude|codex\` or the VS Code command "${PRODUCT_NAME}: Start research loop".`;
+    if (!state) return `Research loop: not started. Start it with \`${LOOP_COMMAND} start --provider ${PROVIDER_CHOICES}\` or the VS Code command "${PRODUCT_NAME}: Start research loop".`;
     const lines = [`Research loop: ${state.status}, stage ${state.stage}${state.current.assetId ? `, asset ${state.current.assetId}` : ''}${state.current.planId ? `, plan ${state.current.planId}` : ''}.`];
     if (state.pendingQuestion) lines.push(`Pending question (${state.pendingQuestion.kind}): ${state.pendingQuestion.prompt}`);
     const unread = state.answers.filter((answer) => !answer.consumed);

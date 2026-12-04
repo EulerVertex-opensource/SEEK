@@ -1,6 +1,6 @@
 {
   "name": "@seek/sync",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": true,
   "description": "Sync capability: transferring committed research between checkouts through Git, with preparation checks.",
   "exports": {

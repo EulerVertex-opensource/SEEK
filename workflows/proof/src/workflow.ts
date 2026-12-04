@@ -118,6 +118,9 @@ export const proofWorkflow: Workflow = {
   scope(this: Controller, roots: string[], base: Closure, assets: Map<string, AssetInfo>) {
     return this.routeClosure(roots, base, assets);
   },
+  restsOn(this: Controller, assets: Map<string, AssetInfo>) {
+    return this.routeDependencies(assets);
+  },
   // A goal never rests on a conjecture: the loop does not prove conjectures, so it must be promoted first.
   async goals(this: Controller, base: string[], assets: Map<string, AssetInfo>): Promise<Selection | undefined> {
     const state = this.require();

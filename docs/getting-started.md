@@ -12,10 +12,10 @@ You need:
 - **Git**, and a LaTeX project in a Git repository. For an Overleaf project, use Overleaf's Git integration and work in a local clone.
 - Optional: a TeX distribution with `latexmk` (TeX Live or MacTeX) to build and preview the PDF inside VS Code.
 
-SEEK-MATH comes as a `.vsix` file: `seek-math-<version>.vsix` for a release, or `seek-math-dev-<version>.vsix` for a development build packaged from source ([CONTRIBUTING.md](../CONTRIBUTING.md#option-b-package-a-vsix)). Install it from the terminal:
+SEEK-MATH for VS Code comes as a `.vsix` file: `seek-math-vscode.vsix` on the [latest release](https://github.com/EulerVertex-opensource/SEEK/releases/latest), or `seek-math-dev-<version>.vsix` for a development build packaged from source ([CONTRIBUTING.md](../CONTRIBUTING.md#option-b-package-a-vsix)). Install it from the terminal:
 
 ```bash
-code --install-extension seek-math-<version>.vsix
+code --install-extension seek-math-vscode.vsix
 ```
 
 or in the Extensions view, choose **…** → **Install from VSIX…**. Then reload VS Code (Command Palette → **Developer: Reload Window**). **SEEK-MATH: Open Dashboard** in the Command Palette shows that it is installed.

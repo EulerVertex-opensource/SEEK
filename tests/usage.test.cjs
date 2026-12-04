@@ -14,9 +14,9 @@ function load(file) {
   return module.exports;
 }
 
-const { emptyFileUsage, consumeLine } = load('../apps/cli/src/usage/usageParse.ts');
-const { usageSpans, buildUsageView, usageText, stopReason } = load('../apps/cli/src/usage/usageView.ts');
-const { collectUsage, knownDrivers, claudeProjectFolder } = load('../apps/cli/src/usage/UsageCollector.ts');
+const { emptyFileUsage, consumeLine } = load('../apps/shared/cli/src/usage/usageParse.ts');
+const { usageSpans, buildUsageView, usageText, stopReason } = load('../apps/shared/cli/src/usage/usageView.ts');
+const { collectUsage, knownDrivers, claudeProjectFolder } = load('../apps/shared/cli/src/usage/UsageCollector.ts');
 
 const T = (minute, second = 0) => `2026-11-08T22:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}.000Z`;
 const claudeLine = (id, at, usage, extra = {}) => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, model: 'claude-opus-5-5', usage: { input_tokens: usage[0], cache_read_input_tokens: usage[1], cache_creation_input_tokens: usage[2], output_tokens: usage[3] } }, ...extra });

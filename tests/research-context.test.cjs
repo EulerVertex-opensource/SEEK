@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual, pinManualOnDisk } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -16,8 +17,8 @@ function load(file) {
 
 const { Controller } = load('../kernel/src/controller/Controller.ts');
 const { planContext, renderContext, estimateTokens } = load('../kernel/src/controller/derive/ResearchContext.ts');
-const { researchReads } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
-const { hookEntries, buildWorkerAgent } = load('../apps/vscode/src/services/AgentIntegrationCore.ts');
+const { researchReads } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
+const { hookEntries, buildWorkerAgent } = load('../apps/shared/cli/src/project/AgentIntegrationCore.ts');
 const cli = path.resolve(__dirname, '../apps/vscode/out/research-loop.cjs');
 
 const paths = { config: '.research-assistant.json', mainTex: 'main.tex', bibliography: 'references.bib', macroFiles: [], notations: null, sections: 'sections', researchRoot: 'research', projectMd: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', writingRoot: 'research/writing', writingOutline: 'research/writing/outline.md', writingSections: 'research/writing/sections', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' };
@@ -30,7 +31,9 @@ const gadget = node({ type: 'definition', title: 'Definition (gadget)', status: 
 const unrelated = node({ type: 'definition', title: 'Definition (sprocket)', status: 'draft', depends_on: [] }, '\nUNRELATED DEFINITION.\n');
 const failedPlan = (id) => node({ type: 'plan', title: id, status: 'failed', target_asset: 'main_theorem', inspired_by: [] }, `\n## Goal\n\nTarget: [asset](../assets/main_theorem.md)\n\nRoute ${id}.\n\n## Plan\n\n1. [ ] CHECKLIST STEP ${id}.\n\n## Verification\n\nCombine.\n\n## Failure\n\nOBSTRUCTION ${id}.\n`);
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,
@@ -214,6 +217,7 @@ test('CLI context and show commands', () => {
     write('research/project.md', project);
     write('research/papers.md', '# Papers\n');
     write('research/assets/helper_lemma.md', lemma);
+    pinManualOnDisk(root);
     const run = (args) => spawnSync(process.execPath, [cli, ...args, '--project', root], { encoding: 'utf8' });
     assert.equal(run(['start', '--provider', 'codex', '--goal', 'Prove it']).status, 0);
     const context = run(['context', '--json']);

@@ -2,7 +2,7 @@
   "name": "seek-math",
   "displayName": "SEEK-MATH",
   "description": "Mathematical research with AI agents, run as an engineering project: claims, proofs, and reviews as versioned files in Git, worked on with Claude Code or Codex.",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "EulerVertex",
   "author": {
     "name": "EulerVertex"
@@ -206,7 +206,8 @@
           "enum": [
             "auto",
             "claude",
-            "codex"
+            "codex",
+            "antigravity"
           ],
           "default": "auto",
           "description": "Which agent chat the status bar and commands open."
@@ -241,9 +242,9 @@
     }
   },
   "scripts": {
-    "vscode:prepublish": "node ../../tooling/build/build.cjs --profile ../../profiles/seek-math.json",
-    "package": "node ../../tooling/package/vsix.cjs",
-    "package:release": "node ../../tooling/package/vsix.cjs --release"
+    "vscode:prepublish": "node ../../dev/build/build.cjs --profile ../../profiles/seek-math.json",
+    "package": "node ../../dev/package/vsix.cjs",
+    "package:release": "node ../../dev/package/vsix.cjs --release"
   },
   "seek": {
     "kind": "app",
@@ -253,7 +254,8 @@
       "@seek/sync",
       "@seek/cli",
       "@seek/manuscript",
-      "@seek/proof"
+      "@seek/proof",
+      "@seek/dashboard"
     ],
     "bundles": {
       "extension.js": {
@@ -262,23 +264,9 @@
           "vscode"
         ],
         "sourcemap": true
-      },
-      "webview/main": {
-        "entry": "webview/index.tsx",
-        "platform": "browser"
       }
     },
     "assets": [
-      {
-        "package": "pdfjs-dist",
-        "from": "build/pdf.worker.min.mjs",
-        "to": "out/webview/pdf.worker.min.mjs"
-      },
-      {
-        "package": "pdfjs-dist",
-        "from": "LICENSE",
-        "to": "out/webview/PDFJS-LICENSE"
-      },
       {
         "from": "MARKETPLACE.md",
         "to": "README.md"
@@ -291,20 +279,13 @@
   },
   "dependencies": {
     "jsonc-parser": "3.3.1",
-    "katex": "0.17.0",
     "marked": "18.0.4",
-    "pdfjs-dist": "4.10.38",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "react-markdown": "10.1.0",
-    "rehype-katex": "7.0.1",
-    "remark-gfm": "4.0.1",
-    "remark-math": "6.0.0",
     "@seek/kernel": "workspace:*",
     "@seek/sync": "workspace:*",
     "@seek/cli": "workspace:*",
     "@seek/manuscript": "workspace:*",
-    "@seek/proof": "workspace:*"
+    "@seek/proof": "workspace:*",
+    "@seek/dashboard": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "18.3.30",

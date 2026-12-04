@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -13,7 +14,7 @@ function load(file) {
 }
 
 const { Controller } = load('../kernel/src/controller/Controller.ts');
-const { preToolUseDecision } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
+const { preToolUseDecision } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
 const { DEFAULT_LOOP_SETTINGS, rigorPreset } = load('../kernel/src/protocol/loopSettings.ts');
 
 const paths = { config: '.research-assistant.json', mainTex: 'main.tex', bibliography: 'references.bib', macroFiles: [], notations: null, sections: 'sections', researchRoot: 'research', projectMd: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', library: 'research/library', writingRoot: 'research/writing', writingOutline: 'research/writing/outline.md', writingSections: 'research/writing/sections', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' };
@@ -24,7 +25,9 @@ const SETTINGS = '.research-assistant-loop/settings.json';
 const ASSET = 'research/assets/main_theorem.md';
 const settings = (verifyProofs, extra = {}) => JSON.stringify({ version: 1, routeWidth: 0, rigor: { verifyProofs }, ...extra });
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,

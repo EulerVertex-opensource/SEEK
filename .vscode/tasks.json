@@ -7,7 +7,7 @@
       "label": "pnpm: build",
       "group": "build",
       "problemMatcher": [],
-      "detail": "node tooling/build/build.cjs --profile profiles/seek-math.json"
+      "detail": "node dev/build/build.cjs --profile profiles/seek-math.json"
     }
   ]
 }

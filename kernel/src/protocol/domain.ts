@@ -2,7 +2,7 @@
  * The domain slot. The four object families belong to the kernel; a domain plugin names the
  * object types within them (paper v11, §3.1), the workflow each type goes through, and the words
  * the loop uses for them. Kernel code imports the active domain as `@seek/domain`; the profile
- * decides which package fills it (tooling/build/build.cjs aliases it; tsconfig.json points it at
+ * decides which package fills it (dev/build/build.cjs aliases it; tsconfig.json points it at
  * the default, SEEK-MATH). Everything here is data, so the webview reads it as the controller does.
  */
 export interface DomainVocabulary {

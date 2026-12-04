@@ -19,8 +19,8 @@ const { parseCollectionMeta, summarizeCollection, planCollectionRemove } = load(
 const { PackageActions } = load('../kernel/src/operations/PackageActions.ts');
 const { Controller } = load('../kernel/src/controller/Controller.ts');
 const { NodeLoopFiles, loadProjectPaths } = load('../kernel/src/host/fsFiles.ts');
-const { LibraryList } = load('../apps/vscode/webview/components/LibraryList.tsx', ['react']);
-const { CheckBar, needsCheck, nextToCheck, uncheckedIn } = load('../apps/vscode/webview/components/CheckBar.tsx', ['react']);
+const { LibraryList } = load('../apps/shared/dashboard/src/components/LibraryList.tsx', ['react']);
+const { CheckBar, needsCheck, nextToCheck, uncheckedIn } = load('../apps/shared/dashboard/src/components/CheckBar.tsx', ['react']);
 
 const LIB = 'research/library';
 const node = (id, status, source, extra = {}) => ({ id, file: `${LIB}/smith/assets/${id}.md`, kind: 'asset', title: id, status, ...(source ? { source } : {}), ...extra });

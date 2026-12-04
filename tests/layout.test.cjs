@@ -13,7 +13,7 @@ function load(file) {
   return module.exports;
 }
 
-const { preToolUseDecision } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
+const { preToolUseDecision } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
 const { pathsFromConfigText } = load('../kernel/src/store/ProjectPathsCore.ts');
 const paths = pathsFromConfigText(JSON.stringify({ research: { library: 'research/library' } }));
 const node = '---\ntype: theorem\ntitle: T\nstatus: draft\n---\n\nStatement.\n';

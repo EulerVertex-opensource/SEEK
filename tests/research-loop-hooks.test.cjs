@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManualOnDisk } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -13,7 +14,7 @@ function load(file) {
   return module.exports;
 }
 
-const { stopDecision, preToolUseDecision, contextTokensFrom, contextResetDecision, compactInstructions, isHandbackPrompt, CONTEXT_RESET_TOKENS } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
+const { stopDecision, preToolUseDecision, contextTokensFrom, contextResetDecision, compactInstructions, isHandbackPrompt, CONTEXT_RESET_TOKENS, readOnlyScript, handedBackDecision, askToolDecision } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
 const { newState, stageSignature } = load('../kernel/src/controller/state.ts');
 const { nextAgentActivity } = load('../kernel/src/executors/AgentActivity.ts');
 const paths = { researchRoot: 'research', projectMd: 'research/project.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans' };
@@ -117,6 +118,7 @@ test('hook entry point blocks Stop while running and stays silent otherwise', ()
   try {
     const write = (relative, content) => { fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true }); fs.writeFileSync(path.join(root, relative), content); };
     write('.research-assistant.json', JSON.stringify({ version: 1, layout: 'overleaf-shared', latex: { projectRoot: '.', main: 'main.tex', bibliography: 'references.bib', macros: [], notations: null, sections: 'sections' }, research: { root: 'research', project: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' } }));
+    pinManualOnDisk(root);
     write('research/project.md', '# Project\n');
     const hook = (event, input) => spawnSync(process.execPath, [cli, 'hook', event], { encoding: 'utf8', input: JSON.stringify({ cwd: root, session_id: 'sess', ...input }) });
     assert.equal(hook('Stop', {}).status, 0);
@@ -164,6 +166,7 @@ test('a teaching chat beside the loop never takes its lock, is never sent on at 
   try {
     const write = (relative, content) => { fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true }); fs.writeFileSync(path.join(root, relative), content); };
     write('.research-assistant.json', JSON.stringify({ version: 1, layout: 'overleaf-shared', latex: { projectRoot: '.', main: 'main.tex', bibliography: 'references.bib', macros: [], notations: null, sections: 'sections' }, research: { root: 'research', project: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' } }));
+    pinManualOnDisk(root);
     write('research/project.md', '# Project\n');
     const hook = (event, session, input = {}) => spawnSync(process.execPath, [cli, 'hook', event], { encoding: 'utf8', input: JSON.stringify({ cwd: root, session_id: session, ...input }) });
     const state = () => JSON.parse(fs.readFileSync(path.join(root, '.research-assistant-loop/state.json'), 'utf8'));
@@ -209,6 +212,7 @@ test('a chat that only looks at the loop never inherits a quiet driver\'s lock a
   try {
     const write = (relative, content) => { fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true }); fs.writeFileSync(path.join(root, relative), content); };
     write('.research-assistant.json', JSON.stringify({ version: 1, layout: 'overleaf-shared', latex: { projectRoot: '.', main: 'main.tex', bibliography: 'references.bib', macros: [], notations: null, sections: 'sections' }, research: { root: 'research', project: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' } }));
+    pinManualOnDisk(root);
     write('research/project.md', '# Project\n');
     const hook = (event, session, input = {}) => spawnSync(process.execPath, [cli, 'hook', event], { encoding: 'utf8', input: JSON.stringify({ cwd: root, session_id: session, ...input }) });
     const statePath = path.join(root, '.research-assistant-loop/state.json');
@@ -243,6 +247,7 @@ test('a chat writing the manuscript never takes the loop\'s lock or is sent on t
   try {
     const write = (relative, content) => { fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true }); fs.writeFileSync(path.join(root, relative), content); };
     write('.research-assistant.json', JSON.stringify({ version: 1, layout: 'overleaf-shared', latex: { projectRoot: '.', main: 'main.tex', bibliography: 'references.bib', macros: [], notations: null, sections: 'sections' }, research: { root: 'research', project: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' } }));
+    pinManualOnDisk(root);
     write('research/project.md', '# Project\n');
     const hook = (event, session, input = {}) => spawnSync(process.execPath, [cli, 'hook', event], { encoding: 'utf8', input: JSON.stringify({ cwd: root, session_id: session, ...input }) });
     const statePath = path.join(root, '.research-assistant-loop/state.json');
@@ -288,11 +293,70 @@ test('a chat writing the manuscript never takes the loop\'s lock or is sent on t
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
+test('after a hand-back a chat may only read; reading scripts are told from writing ones', () => {
+  assert.equal(readOnlyScript('cat research/assets/a.md | head -20'), true);
+  assert.equal(readOnlyScript('node .agents/skills/research-loop/scripts/research-loop.cjs status --brief 2>&1'), true);
+  assert.equal(readOnlyScript('node .agents/skills/research-loop/scripts/research-loop.cjs budget status'), true);
+  assert.equal(readOnlyScript('node .agents/skills/research-loop/scripts/research-loop.cjs resume'), false);
+  assert.equal(readOnlyScript('cat a > b'), false);
+  assert.equal(readOnlyScript('python3 search.py'), false);
+  assert.equal(readOnlyScript('ls && rm -rf research'), false);
+  const state = newState('claude', 'r', '2026-01-01T00:00:00.000Z', 5);
+  state.status = 'paused';
+  state.autonomy = { startedAt: '2026-01-01T00:00:00.000Z', spent: 3, handedOverAt: '2026-01-01T06:00:00.000Z', kind: 'time', note: 'it reached its time limit' };
+  assert.equal(handedBackDecision(state, { tool_name: 'Read', tool_input: { file_path: 'x' } }).deny, false);
+  assert.equal(handedBackDecision(state, { tool_name: 'Bash', tool_input: { command: 'git status' } }).deny, false);
+  assert.match(handedBackDecision(state, { tool_name: 'Bash', tool_input: { command: 'python3 x.py' } }).reason, /autonomous run is over \(it reached its time limit\)/);
+  assert.equal(handedBackDecision(state, { tool_name: 'Task', tool_input: {} }).deny, true, 'no new subagent');
+  assert.equal(handedBackDecision({ ...state, renewal: { by: 'chat', at: 'now' } }, { tool_name: 'Write', tool_input: {} }).deny, false, 'the researcher wrote: the chat may go on');
+  assert.equal(handedBackDecision({ ...state, status: 'running' }, { tool_name: 'Write', tool_input: {} }).deny, false);
+  const running = { ...state, status: 'running', autonomy: { startedAt: state.autonomy.startedAt, spent: 0 } };
+  assert.match(askToolDecision(running, { tool_name: 'AskUserQuestion' }, ['AskUserQuestion']).reason, /nobody answers/);
+  assert.equal(askToolDecision({ ...running, autonomy: undefined }, { tool_name: 'AskUserQuestion' }, ['AskUserQuestion']).deny, false, 'the researcher is there');
+});
+
+test('hooks end an autonomous run on time mid-stage, keep the chat from going on, and take the researcher\'s message as their permit', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'research-loop-autonomous-'));
+  try {
+    const write = (relative, content) => { fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true }); fs.writeFileSync(path.join(root, relative), content); };
+    write('.research-assistant.json', JSON.stringify({ version: 1, layout: 'overleaf-shared', latex: { projectRoot: '.', main: 'main.tex', bibliography: 'references.bib', macros: [], notations: null, sections: 'sections' }, research: { root: 'research', project: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' } }));
+    write('research/project.md', '# Project\n');
+    const hook = (event, input) => spawnSync(process.execPath, [cli, 'hook', event], { encoding: 'utf8', input: JSON.stringify({ cwd: root, session_id: 'sess', ...input }) });
+    const loop = (...args) => spawnSync(process.execPath, [cli, ...args, '--project', root], { encoding: 'utf8' });
+    const stateFile = path.join(root, '.research-assistant-loop/state.json');
+    const state = () => JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    assert.equal(loop('start', '--provider', 'claude', '--goal', 'Prove', '--session', 'sess').status, 0);
+    hook('UserPromptSubmit', { prompt: '/research-loop' });
+    const run = state().autonomy;
+    assert.ok(run && run.deadline, 'autonomous by default, with a deadline');
+    assert.equal(Date.parse(run.deadline) - Date.parse(run.startedAt), 6 * 3600_000);
+    assert.match(hook('PreToolUse', { tool_name: 'AskUserQuestion', tool_input: {} }).stdout, /nobody answers/);
+    // Six hours later, in the middle of a stage.
+    fs.writeFileSync(stateFile, JSON.stringify({ ...state(), autonomy: { ...run, deadline: '2020-01-01T00:00:00.000Z' } }));
+    const ended = hook('PreToolUse', { tool_name: 'Write', tool_input: { file_path: path.join(root, 'notes.txt'), content: 'x' } });
+    assert.match(JSON.parse(ended.stdout).hookSpecificOutput.permissionDecisionReason, /Autonomous run finished: it reached its time limit/);
+    assert.deepEqual([state().status, state().autonomy.kind], ['paused', 'time']);
+    assert.match(hook('PreToolUse', { tool_name: 'Bash', tool_input: { command: 'python3 long_search.py' } }).stdout, /autonomous run is over/);
+    assert.equal(hook('PreToolUse', { tool_name: 'Read', tool_input: { file_path: path.join(root, 'research/project.md') } }).stdout, '');
+    const resumed = loop('resume', '--session', 'sess');
+    assert.notEqual(resumed.status, 0);
+    assert.match(resumed.stderr + resumed.stdout, /only they can start a new one/);
+    // A subagent's hand-back is not the researcher writing.
+    hook('UserPromptSubmit', { prompt: '<task-notification>done</task-notification>' });
+    assert.equal(state().renewal, undefined);
+    assert.match(JSON.parse(hook('UserPromptSubmit', { prompt: 'Keep going for another six hours.' }).stdout).hookSpecificOutput.additionalContext, /the researcher wrote after the autonomous run handed back/);
+    assert.equal(state().renewal.by, 'chat');
+    assert.equal(loop('resume', '--session', 'sess').status, 0);
+    assert.deepEqual([state().status, state().autonomy.spent, Boolean(state().autonomy.handedOverAt), state().renewal], ['running', 0, false, undefined]);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('a large driver chat pauses the loop before next and frees the lock; hand-backs get a compact status', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'research-loop-context-'));
   try {
     const write = (relative, content) => { fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true }); fs.writeFileSync(path.join(root, relative), content); };
     write('.research-assistant.json', JSON.stringify({ version: 1, layout: 'overleaf-shared', latex: { projectRoot: '.', main: 'main.tex', bibliography: 'references.bib', macros: [], notations: null, sections: 'sections' }, research: { root: 'research', project: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' } }));
+    pinManualOnDisk(root);
     write('research/project.md', '# Project\n');
     const transcript = (tokens) => { const file = path.join(root, `t-${tokens}.jsonl`); fs.writeFileSync(file, JSON.stringify({ type: 'assistant', message: { usage: { input_tokens: 1, cache_read_input_tokens: tokens, cache_creation_input_tokens: 0 } } }) + '\n'); return file; };
     const hook = (event, input = {}) => spawnSync(process.execPath, [cli, 'hook', event], { encoding: 'utf8', input: JSON.stringify({ cwd: root, session_id: 'driver', ...input }) });
@@ -314,6 +378,26 @@ test('a large driver chat pauses the loop before next and frees the lock; hand-b
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
+test('an autonomous run never stops to ask: a permission request is refused; outside one the agent asks as usual', { skip: !fs.existsSync(cli) }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'research-loop-permission-'));
+  try {
+    const write = (relative, content) => { fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true }); fs.writeFileSync(path.join(root, relative), content); };
+    write('.research-assistant.json', JSON.stringify({ version: 1, layout: 'overleaf-shared', latex: { projectRoot: '.', main: 'main.tex', bibliography: 'references.bib', macros: [], notations: null, sections: 'sections' }, research: { root: 'research', project: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' } }));
+    write('research/project.md', '# Project\n');
+    write('.research-assistant-loop/settings.json', JSON.stringify({ version: 1, autonomy: { enabled: false } }));
+    const hook = (event, input = {}) => spawnSync(process.execPath, [cli, 'hook', event, '--agent', 'claude'], { encoding: 'utf8', input: JSON.stringify({ cwd: root, session_id: 'driver', ...input }) });
+    const loop = (...args) => spawnSync(process.execPath, [cli, ...args, '--project', root], { encoding: 'utf8' });
+    const ask = { tool_name: 'Bash', tool_input: { command: 'rm -rf build' } };
+    assert.equal(loop('start', '--provider', 'claude', '--goal', 'Prove').status, 0);
+    assert.equal(hook('PermissionRequest', ask).stdout, '', 'the researcher is there to answer');
+    write('.research-assistant-loop/settings.json', JSON.stringify({ version: 1, autonomy: { enabled: true } }));
+    loop('next');
+    const refused = JSON.parse(hook('PermissionRequest', ask).stdout).hookSpecificOutput;
+    assert.equal(refused.decision.behavior, 'deny');
+    assert.match(refused.decision.message, /Autonomous run .*nobody is there to approve this/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('the driver\'s compaction summary keeps what no file records; nothing without a loop', () => {
   const text = compactInstructions(running());
   assert.match(text, /stage plan, asset main_theorem/);
@@ -332,6 +416,7 @@ test('the driver\'s chat size is logged at every next, and its compactions with 
   try {
     const write = (relative, content) => { fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true }); fs.writeFileSync(path.join(root, relative), content); };
     write('.research-assistant.json', JSON.stringify({ version: 1, layout: 'overleaf-shared', latex: { projectRoot: '.', main: 'main.tex', bibliography: 'references.bib', macros: [], notations: null, sections: 'sections' }, research: { root: 'research', project: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' } }));
+    pinManualOnDisk(root);
     write('research/project.md', '# Project\n');
     const transcript = (tokens) => { const file = path.join(root, `t-${tokens}.jsonl`); fs.writeFileSync(file, JSON.stringify({ type: 'assistant', message: { usage: { input_tokens: 1, cache_read_input_tokens: tokens, cache_creation_input_tokens: 0 } } }) + '\n'); return file; };
     const hook = (event, session, input = {}) => spawnSync(process.execPath, [cli, 'hook', event], { encoding: 'utf8', input: JSON.stringify({ cwd: root, session_id: session, ...input }) });
@@ -371,6 +456,7 @@ test('a stale driver copy never rewrites loop state; restore-approvals repairs w
     const write = (relative, content) => { fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true }); fs.writeFileSync(path.join(root, relative), content); };
     const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
     write('.research-assistant.json', JSON.stringify({ version: 1, layout: 'overleaf-shared', latex: { projectRoot: '.', main: 'main.tex', bibliography: 'references.bib', macros: [], notations: null, sections: 'sections' }, research: { root: 'research', project: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' } }));
+    pinManualOnDisk(root);
     write('research/project.md', '# Project\n\n## Main Problem\n\nProve A.\n\n## Required Results\n\n- lemma_a: the lemma\n');
     const approved = matter.stringify('\n## Statement\n\nA lemma.\n', { type: 'lemma', title: 'Lemma', status: 'approved', source: { kind: 'self_proved' }, depends_on: [], uses_definitions: [] });
     write('research/assets/lemma_a.md', approved);

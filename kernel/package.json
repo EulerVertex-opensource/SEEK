@@ -1,6 +1,6 @@
 {
   "name": "@seek/kernel",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": true,
   "description": "SEEK kernel: the four research-object families, durable research state, operational contracts, the local controller, roles, and teaching.",
   "exports": {

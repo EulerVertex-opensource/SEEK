@@ -34,13 +34,19 @@
         "./domains/math/src/*"
       ],
       "@seek/cli/*": [
-        "./apps/cli/src/*"
+        "./apps/shared/cli/src/*"
+      ],
+      "@seek/dashboard/*": [
+        "./apps/shared/dashboard/src/*"
       ],
       "@seek/proof": [
         "./workflows/proof/src/index.ts"
       ],
       "@seek/proof/*": [
         "./workflows/proof/src/*"
+      ],
+      "seek-math/*": [
+        "./apps/vscode/*"
       ]
     }
   },
@@ -49,8 +55,10 @@
     "workflows/*/src",
     "capabilities/*/src",
     "domains/*/src",
-    "apps/cli/src",
+    "apps/shared/cli/src",
+    "apps/shared/dashboard/src/server",
     "apps/vscode/src",
+    "apps/antigravity/src",
     "profiles/*.workflows.ts",
     "profiles/*.protocols.ts"
   ],
@@ -58,6 +66,11 @@
     "node_modules",
     "**/node_modules",
     "apps/vscode/out",
-    "apps/vscode/webview"
+    "apps/shared/dashboard/src/*.ts",
+    "apps/shared/dashboard/src/*.tsx",
+    "apps/shared/dashboard/src/components",
+    "apps/shared/dashboard/src/graph",
+    "apps/shared/dashboard/src/hooks",
+    "apps/antigravity/src/bridge"
   ]
 }
