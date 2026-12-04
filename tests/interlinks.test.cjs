@@ -80,7 +80,7 @@ test('ambiguous names are not linked', () => {
 });
 
 test('dashboard resolver accepts known relative node links and rejects external or escaping paths', () => {
-  const built = esbuild.buildSync({ entryPoints: [path.resolve(__dirname, '../apps/vscode/webview/researchLinks.ts')], bundle: true, write: false, platform: 'node', format: 'cjs' });
+  const built = esbuild.buildSync({ entryPoints: [path.resolve(__dirname, '../apps/shared/dashboard/src/researchLinks.ts')], bundle: true, write: false, platform: 'node', format: 'cjs' });
   const module = { exports: {} };
   new Function('module', 'exports', built.outputFiles[0].text)(module, module.exports);
   const { resolveResearchNodeLink, resolvePaperPdfLink } = module.exports;
@@ -107,7 +107,7 @@ test('dashboard resolver accepts known relative node links and rejects external 
 });
 
 test('extension validates local PDF paths and reports missing files before opening them', async () => {
-  const built = esbuild.buildSync({ entryPoints: [path.resolve(__dirname, '../apps/vscode/src/services/PaperPdfPath.ts')], bundle: true, write: false, platform: 'node', format: 'cjs' });
+  const built = esbuild.buildSync({ entryPoints: [path.resolve(__dirname, '../apps/shared/dashboard/src/server/PaperPdfPath.ts')], bundle: true, write: false, platform: 'node', format: 'cjs' });
   const module = { exports: {} };
   new Function('module', 'exports', 'require', built.outputFiles[0].text)(module, module.exports, require);
   const { validatePaperPdfPath, requirePaperPdfPath } = module.exports;
@@ -124,7 +124,7 @@ test('extension validates local PDF paths and reports missing files before openi
 
 test('dashboard preview renders research links and routes their clicks', () => {
   const built = esbuild.buildSync({
-    entryPoints: [path.resolve(__dirname, '../apps/vscode/webview/components/MarkdownPreview.tsx')],
+    entryPoints: [path.resolve(__dirname, '../apps/shared/dashboard/src/components/MarkdownPreview.tsx')],
     bundle: true, write: false, platform: 'node', format: 'cjs', external: ['react', 'react-dom'],
   });
   const module = { exports: {} };
@@ -164,7 +164,7 @@ test('dashboard preview renders research links and routes their clicks', () => {
 
 test('dashboard preview hides YAML frontmatter but keeps later horizontal rules', () => {
   const built = esbuild.buildSync({
-    entryPoints: [path.resolve(__dirname, '../apps/vscode/webview/components/MarkdownPreview.tsx')],
+    entryPoints: [path.resolve(__dirname, '../apps/shared/dashboard/src/components/MarkdownPreview.tsx')],
     bundle: true, write: false, platform: 'node', format: 'cjs', external: ['react', 'react-dom'],
   });
   const module = { exports: {} };

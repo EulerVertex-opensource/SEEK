@@ -1,6 +1,6 @@
 {
   "name": "@seek/proof",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": true,
   "description": "Proof workflow: the searcher, prover, and verifier of results that are proved, as a workflow the controller runs, with its controller sections, stages, and stage skills.",
   "seek": {

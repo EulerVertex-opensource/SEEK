@@ -6,9 +6,9 @@
       "Bash(pnpm run *)",
       "Bash(pnpm test)",
       "Bash(node --test tests/*)",
-      "Bash(node tooling/*)",
-      "Bash(tooling/verify.sh)",
-      "Bash(tooling/verify.sh *)"
+      "Bash(node dev/*)",
+      "Bash(dev/verify.sh)",
+      "Bash(dev/verify.sh *)"
     ]
   }
 }

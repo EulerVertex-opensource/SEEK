@@ -13,20 +13,20 @@ function load(file, external = []) {
   return module.exports;
 }
 
-const { buildGraphPayload, collectGraphPayload } = load('../apps/vscode/src/services/GraphViewModel.ts');
-const { parseNode } = load('../apps/vscode/src/services/NodeIndexService.ts');
+const { buildGraphPayload, collectGraphPayload } = load('../apps/shared/dashboard/src/server/GraphViewModel.ts');
+const { parseNode } = load('../apps/shared/dashboard/src/server/NodeIndexService.ts');
 const { loadManuscriptModel, loadImpactNodes, readSectionBriefFile } = load('../capabilities/manuscript/src/ManuscriptImpactLoader.ts');
 const { lockBinding } = load('../capabilities/manuscript/src/manuscriptImpact.ts');
 const { researchDigest } = load('../kernel/src/protocol/digests.ts');
 const { computeAttention } = load('../workflows/proof/src/views/attention.ts');
-const { visibleGraph, transitiveReduction, impactOf, goalGraph, needsGraph, traceGraph, waitingItems, blockingStates, defaultGoal, DEFAULT_OPTIONS, MAX_VISIBLE } = load('../apps/vscode/webview/graph/graphModel.ts');
-const { layout } = load('../apps/vscode/webview/graph/layout.ts');
+const { visibleGraph, transitiveReduction, impactOf, goalGraph, needsGraph, traceGraph, waitingItems, blockingStates, defaultGoal, DEFAULT_OPTIONS, MAX_VISIBLE } = load('../apps/shared/dashboard/src/graph/graphModel.ts');
+const { layout } = load('../apps/shared/dashboard/src/graph/layout.ts');
 const { computeLoopHealth } = load('../workflows/proof/src/views/loopHealth.ts');
 const { buildHistory } = load('../workflows/proof/src/views/history.ts');
-const { OverviewPage } = load('../apps/vscode/webview/graph/OverviewPage.tsx', ['react']);
-const { NeedsYouPage } = load('../apps/vscode/webview/graph/NeedsYouPage.tsx', ['react']);
-const { CoverageMatrix } = load('../apps/vscode/webview/graph/CoverageMatrix.tsx', ['react']);
-const { ProgressView } = load('../apps/vscode/webview/graph/ProgressView.tsx', ['react']);
+const { OverviewPage } = load('../apps/shared/dashboard/src/graph/OverviewPage.tsx', ['react']);
+const { NeedsYouPage } = load('../apps/shared/dashboard/src/graph/NeedsYouPage.tsx', ['react']);
+const { CoverageMatrix } = load('../apps/shared/dashboard/src/graph/CoverageMatrix.tsx', ['react']);
+const { ProgressView } = load('../apps/shared/dashboard/src/graph/ProgressView.tsx', ['react']);
 
 const paths = { researchRoot: 'research', projectMd: 'research/project.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', sections: 'sections', writingRoot: 'research/writing', writingOutline: 'research/writing/outline.md', writingSections: 'research/writing/sections' };
 const project = '---\ntype: project\nschema_version: 2\nrequired_results:\n  - id: main\n  - id: second\n---\n\n## Main Problem\n\nP.\n\n## Scope and Assumptions\n\nS.\n\n## Intended Contribution\n\nC.\n';
@@ -558,8 +558,8 @@ test('a result shows how many active remarks it has; an assumption is labelled a
 });
 
 test('the Remarks view lists remarks with whose they are and where they stand, and shows one with its actions', () => {
-  const { RemarkList } = load('../apps/vscode/webview/components/RemarkList.tsx', ['react']);
-  const { RemarkDetail, RemarkCreate } = load('../apps/vscode/webview/components/RemarkDetail.tsx', ['react']);
+  const { RemarkList } = load('../apps/shared/dashboard/src/components/RemarkList.tsx', ['react']);
+  const { RemarkDetail, RemarkCreate } = load('../apps/shared/dashboard/src/components/RemarkDetail.tsx', ['react']);
   const base = { target: 'main', targetTitle: 'Main theorem', body: 'Compactness does the work.', file: 'research/remarks/remark_a.md', stale: false, approved: false, status: 'active' };
   const remarks = [
     { ...base, id: 'remark_a', title: 'The idea', origin: 'researcher', from: 'teaching', checked: true, anchor: 'step 2', at: '2026-11-02' },

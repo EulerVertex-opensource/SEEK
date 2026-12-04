@@ -8,8 +8,12 @@ The repository is a pnpm workspace. The `seek` field in each package's `package.
 
 ```mermaid
 flowchart TB
-  subgraph apps["apps/"]
-    vscode["vscode<br/>extension + dashboard"]
+  subgraph apps["apps/: one folder per product, independent"]
+    vscode["vscode<br/>VS Code extension"]
+    antigravity["antigravity<br/>Antigravity App plugin"]
+  end
+  subgraph shared["apps/shared/"]
+    dashboard["dashboard<br/>the dashboard page"]
     cli["cli<br/>tools agents call:<br/>loop CLI · MCP bridge · hooks"]
   end
   subgraph flows["workflows/"]
@@ -22,6 +26,10 @@ flowchart TB
   math["domains/math"]
   kernel["kernel<br/>domain-neutral core"]
 
+  apps --> shared
+  shared --> flows
+  shared --> caps
+  shared --> kernel
   apps --> flows
   apps --> caps
   apps --> kernel
@@ -42,14 +50,16 @@ A *workflow* package holds one kind of research process that the controller runs
 | `@seek/proof` (`workflows/proof/`) | workflow | The proof workflow: object search, planning, execution, independent checks, parallel routes, intake and repair, conjectures, with its roles, settings, file formats, evidence form (`## Proof`), dashboard views, its stage skills, and its passages of the driver skill |
 | `@seek/manuscript` (`capabilities/manuscript/`) | capability | The LaTeX manuscript: its block of `.research-assistant.json` and its paths, writing the paper section by section, how a change in the research affects it, the writing chat's skills, and its passages of the `research-loop` and `teach` skills |
 | `@seek/sync` (`capabilities/sync/`) | capability | Sharing committed research between checkouts through Git, with an optional Overleaf remote; its block of `.research-assistant.json` and its Settings group |
-| `@seek/cli` (`apps/cli/`) | app | The scripts agents run: `research-loop.cjs`, the MCP bridge, `research-maintenance.cjs`, and the hooks |
-| `seek-math` (`apps/vscode/`) | app | The VS Code host and the React dashboard |
+| `@seek/cli` (`apps/shared/cli/`) | shared | The scripts agents run: `research-loop.cjs` (with `research-loop setup`), the MCP bridge, `research-maintenance.cjs`, and the hooks; and a project's setup (`src/project/`: scaffold, skills, agent hooks and MCP configuration, agent guidance) |
+| `@seek/dashboard` (`apps/shared/dashboard/`) | shared | The dashboard every product shows: the page (the React app, its HTML and theme, its messages) and its back end (`src/server/`: it answers the page, watches the files, runs the loop's host side, and owns the commands and settings every product offers). The back end reaches the product only through `DashboardHost` |
+| `seek-math` (`apps/vscode/`) | app | The VS Code extension: `VsCodeHost` (VS Code's popups, settings, webview, and status bar), the LaTeX Workshop build, and the editor's events |
+| `@seek/antigravity` (`apps/antigravity/`) | app | The Antigravity App plugin: a sidecar with one host process per project, `AntigravityHost` (the side pane's page shows what VS Code would), and the page's bridge |
 
 Inside `kernel/src/`, `protocol/` holds the file formats and shared types (the dashboard uses them too), `store/` reads, writes, validates, and migrates research files, `contracts/` holds pure rules such as change impact and version binding, and `controller/` is the research loop. The other folders are `roles/`, `teaching/`, `library/`, `executors/` (the Claude Code and Codex adapters), and `host/` (file and Git access). Every entry point gets its services from `createSeek()` in `seek.ts`.
 
 ## Profiles and slots
 
-A profile, such as [`profiles/seek-math.json`](../profiles/seek-math.json), names one kernel, one domain, the workflows, the capabilities, and the apps. `node tooling/build/build.cjs --profile <profile>` checks that every required package is included and of the kind its list says, generates the slot files, bundles the apps, copies the packages' skills (two skills with the same name are an error), and records what went in to `apps/vscode/seek-build.json`. `pnpm run build` uses the SEEK-MATH profile. Nothing is loaded at run time.
+A profile, such as [`profiles/seek-math.json`](../profiles/seek-math.json), names one kernel, one domain, the workflows, the capabilities, the shared packages, and the apps. `node dev/build/build.cjs --profile <profile>` checks that every required package is included and of the kind its list says, generates the slot files, bundles the apps, copies the packages' skills (two skills with the same name are an error), and records what went in to `apps/vscode/seek-build.json`. `pnpm run build` uses the SEEK-MATH profile. Nothing is loaded at run time.
 
 | Slot | Filled with | Contract |
 | --- | --- | --- |

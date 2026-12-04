@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -15,14 +16,16 @@ const { Controller } = load('../kernel/src/controller/Controller.ts');
 const { Teaching } = load('../kernel/src/teaching/Teaching.ts');
 const { markFor, studyItems, understandingState, UNDERSTANDING_PATH } = load('../kernel/src/teaching/understanding.ts');
 const { TEACH_PROMPT_PATTERN, teachPrompt } = load('../kernel/src/protocol/understandingLevels.ts');
-const { loopRemarkDecision, nextSessionRole, parseSessionRoles, preToolUseDecision, roleSignal, sessionRole, teachingToolDecision, withSessionRole, writingToolDecision } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
+const { loopRemarkDecision, nextSessionRole, parseSessionRoles, preToolUseDecision, roleSignal, sessionRole, teachingToolDecision, withSessionRole, writingToolDecision } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
 
 const paths = { config: '.research-assistant.json', mainTex: 'main.tex', bibliography: 'references.bib', macroFiles: [], notations: null, sections: 'sections', researchRoot: 'research', projectMd: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', remarks: 'research/remarks', library: 'research/library', writingRoot: 'research/writing', writingOutline: 'research/writing/outline.md', writingSections: 'research/writing/sections', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' };
 const project = '---\ntype: project\nschema_version: 2\nrequired_results:\n  - id: main_theorem\n    role: the central claim\n---\n\n# Project\n\n## Main Problem\n\nProve A.\n\n## Scope and Assumptions\n\nNatural numbers.\n\n## Intended Contribution\n\nFind a proof.\n\n## Background\n\nNone.\n';
 const node = (title, type, statement, extra = {}) => matter.stringify(`\n## Statement\n\n${statement}\n`, { type, title, status: 'draft', source: { kind: 'original' }, depends_on: [], uses_definitions: [], tags: [], ...extra });
 const planFor = (target, id) => matter.stringify(`\n## Goal\n\nTarget: [asset](../assets/${target}.md)\n\nProve it.\n\n## Plan\n\n1. [ ] Use reflexivity.\n\n## Verification\n\nCheck the equality.\n`, { type: 'plan', title: id, status: 'pending', target_asset: target, inspired_by: [], tags: [] });
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,

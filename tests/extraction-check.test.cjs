@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -13,7 +14,7 @@ function load(file) {
 
 const { Controller } = load('../kernel/src/controller/Controller.ts');
 const { DEFAULT_LOOP_SETTINGS, RIGOR_PRESETS, normalizeLoopSettings, rigorPreset } = load('../kernel/src/protocol/loopSettings.ts');
-const { roleSignal, teachingToolDecision, writingToolDecision } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
+const { roleSignal, teachingToolDecision, writingToolDecision } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
 const { CONTEXT_PACK_PATH, STATE_PATH } = load('../kernel/src/store/files.ts');
 const { Teaching } = load('../kernel/src/teaching/Teaching.ts');
 
@@ -28,7 +29,9 @@ const theorem = (proof = PROOF, extra = {}) => matter.stringify(`\n## Statement\
 const definition = (text = 'A natural number is a member of N.') => matter.stringify(`\n${text}\n`, { type: 'definition', title: 'Definition (natural)', status: 'draft', depends_on: [] });
 const settings = (rigor = {}, extra = {}) => JSON.stringify({ version: 1, rigor: { refuteSearch: 'off', ...rigor }, ...extra });
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,

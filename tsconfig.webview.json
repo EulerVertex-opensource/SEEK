@@ -4,6 +4,6 @@
     "jsx": "react-jsx",
     "lib": ["ES2020", "DOM"]
   },
-  "include": ["apps/vscode/webview/**/*.ts", "apps/vscode/webview/**/*.tsx", "kernel/src/protocol/**/*.ts", "kernel/src/library/types.ts", "capabilities/sync/src/types.ts"],
-  "exclude": ["node_modules", "**/node_modules", "apps/vscode/out"]
+  "include": ["apps/shared/dashboard/src/**/*.ts", "apps/shared/dashboard/src/**/*.tsx", "kernel/src/protocol/**/*.ts", "kernel/src/library/types.ts", "capabilities/sync/src/types.ts", "apps/antigravity/src/bridge/**/*.ts"],
+  "exclude": ["node_modules", "**/node_modules", "apps/vscode/out", "apps/shared/dashboard/src/server"]
 }

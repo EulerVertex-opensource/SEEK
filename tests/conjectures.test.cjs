@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -25,7 +26,14 @@ const conjecture = (id, extra = {}) => matter.stringify(`\n## Statement\n\nFor e
 const plan = (id, target, status) => matter.stringify(`\n## Goal\n\nTarget: [asset](../assets/${target}.md)\n\nProve it.\n\n## Plan\n\n1. [ ] Apply reflexivity.\n\n## Verification\n\nCheck it.\n${status === 'succeeded' ? '\n## Outcome\n\nProved.\n' : ''}`, { type: 'plan', title: id, status, target_asset: target, inspired_by: [], tags: [] });
 const SETTINGS = '.research-assistant-loop/settings.json';
 
-function memoryFiles(initial = {}) {
+/** Leave the run one attempt, too little to go on (Autonomy.goOn): with nothing left to do, it hands back. */
+function tightBudget(f) {
+  f.map.set(SETTINGS, JSON.stringify({ ...JSON.parse(f.map.get(SETTINGS)), autonomyBudget: f.core.current.autonomy.spent + 1 }));
+}
+
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,
@@ -228,6 +236,7 @@ test('working on its own, a reassessment offers conjectures that serve a set-asi
   assert.equal(reassess.stage, 'draft_project');
   assert.match(reassess.instruction, /\(c\) Take up a conjecture that serves an open goal[\s\S]*- add_zero: serves an open goal \(main_theorem\)/);
   await f.core.report({ outcome: 'none', summary: 'Nothing sound.' });
+  tightBudget(f);
   const handed = await f.core.report({ outcome: 'none', summary: 'main_theorem: no route.', confirm: true });
   assert.match(handed.message, /recommend the conjectures worth taking up next \(add_zero/);
   const handoff = [...f.map.entries()].filter(([file]) => file.startsWith('research/handoffs/')).map(([, raw]) => raw).join('\n');

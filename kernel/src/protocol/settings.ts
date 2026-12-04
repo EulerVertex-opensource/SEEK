@@ -89,11 +89,13 @@ export interface AutonomyPolicy { enabled: boolean }
 
 export type LoopSettings = { version: 1; autoApprove: AutoApprovePolicy; rigor: RigorPolicy; autonomy: AutonomyPolicy } & Record<LoopNumberKey, number>;
 
-export type ProviderSetting = 'auto' | 'claude' | 'codex';
+/** The agent setting: one of the agents (executors/AgentProviders), or whichever is installed. */
+export const PROVIDER_SETTINGS = ['auto', 'claude', 'codex', 'antigravity'] as const;
+export type ProviderSetting = typeof PROVIDER_SETTINGS[number];
 
 /** The kernel's groups of the Settings view; a host adds its capabilities' groups beside them (the sync capability's `sync`). */
 export interface SettingsPayload {
-  agent: { provider: ProviderSetting; useDefaultOnStart: boolean; installed: { claude: boolean; codex: boolean } };
+  agent: { provider: ProviderSetting; useDefaultOnStart: boolean; installed: Record<Exclude<ProviderSetting, 'auto'>, boolean> };
   loop: LoopSettings & { file: string; problems: string[]; queued: number };
   contextBudgets: { values: Record<string, number>; defaults: Record<string, number> };
   recentAutoApprovals: Array<{ at: string; kind: string; target: string }>;

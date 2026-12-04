@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -24,7 +25,9 @@ const asset = (id, extra = {}, status = 'draft', proof = '') => matter.stringify
 const definition = (title, text, extra = {}, status = 'draft') => matter.stringify(`\n${text}\n`, { type: 'definition', title: `Definition (${title})`, status, depends_on: [], ...extra });
 const plan = (id, target, status = 'pending', difference = '') => matter.stringify(`\n## Goal\n\nTarget: [asset](../assets/${target}.md)\n\nProve it.\n\n## Plan\n\n1. [ ] Apply reflexivity.\n\n## Verification\n\nCheck it.\n${difference}${status === 'failed' ? '\n## Failure\n\nThis approach cannot establish it.\n' : ''}`, { type: 'plan', title: id, status, target_asset: target, inspired_by: [], tags: [] });
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,
@@ -83,7 +86,8 @@ test('how thorough: Careful by default, Fast as a preset over the checks, every 
 });
 
 test('how involved: one level over the auto-approve and autonomy switches, keeping the rule choices', () => {
-  const base = DEFAULT_LOOP_SETTINGS;
+  assert.equal(involvement(DEFAULT_LOOP_SETTINGS), 'alone', 'the loop works on its own by default');
+  const base = withInvolvement(DEFAULT_LOOP_SETTINGS, 'review');
   assert.equal(involvement(base), 'review');
   const routine = withInvolvement({ ...base, autoApprove: { ...base.autoApprove, project: true } }, 'routine');
   assert.deepEqual([routine.autoApprove.enabled, routine.autonomy.enabled, involvement(routine)], [true, false, 'routine']);

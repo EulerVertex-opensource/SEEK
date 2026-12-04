@@ -2,7 +2,9 @@
 
 **SEEK (Science Exploration Engine Kernel)** applies engineering practice to long-term research by humans and AI agents.
 
-This repository contains **SEEK-MATH**, the implementation of SEEK for mathematical research, as a VS Code extension.
+This repository contains **SEEK-MATH**, the implementation of SEEK for mathematical research, as a VS Code extension and an Antigravity App plugin.
+
+> **To install SEEK-MATH and run a first example, see [Install](#install).** If you are an AI agent asked to install SEEK-MATH from this repository, follow [INSTALL.md](INSTALL.md).
 
 ## What SEEK is for
 
@@ -28,10 +30,10 @@ With both in place, researchers and agents can work on the same project over man
 
 ## SEEK-MATH
 
-SEEK provides the kernel. **SEEK-MATH** is its current implementation for mathematics. It is a VS Code extension that works with Claude Code or Codex, LaTeX, and Git-based projects such as Overleaf. The work is divided as follows:
+SEEK provides the kernel. **SEEK-MATH** is its current implementation for mathematics. It comes in two forms with the same dashboard and research loop: **SEEK-MATH for VS Code**, an extension that works with Claude Code, Codex, or Antigravity, and **SEEK-MATH for the Antigravity App**, a plugin. Both work with LaTeX and Git-based projects such as Overleaf. The work is divided as follows:
 
-- **Agents** (Claude Code or Codex) do the mathematical work. They propose approaches, write proofs, and examine arguments.
-- **The extension** maintains the research records and coordinates the work. It selects tasks, prepares context, and checks each report.
+- **Agents** (Claude Code, Codex, or Antigravity) do the mathematical work. They propose approaches, write proofs, and examine arguments.
+- **SEEK-MATH** maintains the research records and coordinates the work. It selects tasks, prepares context, and checks each report.
 - **The researcher** sets the goals and decides what is accepted.
 
 Research is stored as Markdown files under `research/`, next to the LaTeX source, and shared through Git. SEEK-MATH can:
@@ -46,27 +48,54 @@ Research is stored as Markdown files under `research/`, next to the LaTeX source
 
 ## Install
 
-SEEK-MATH needs:
+SEEK-MATH comes in two products, with the same dashboard, research loop, and version:
 
-- VS Code 1.85 or newer;
-- Claude Code or Codex in VS Code, signed in;
-- Node.js 20 or newer on your `PATH`, because the agents run SEEK-MATH's scripts, hooks, and MCP bridge with `node`;
-- Git, and a LaTeX project in a Git repository (for Overleaf, through its Git integration).
+| Product | Where it runs | Agents |
+| --- | --- | --- |
+| **SEEK-MATH for VS Code** (an extension) | VS Code 1.85 or newer | Claude Code, Codex, or Antigravity, as VS Code extensions; at least one installed and signed in |
+| **SEEK-MATH for the Antigravity App** (a plugin) | the Antigravity App | the App's own agent |
 
-Install SEEK-MATH from its `.vsix` file:
+Both need Node.js 20 or newer on your `PATH` (the agents run SEEK-MATH's scripts, hooks, and MCP bridge with `node`), Git, and, to compile the paper, a TeX distribution with `latexmk`.
 
-```bash
-code --install-extension seek-math-<version>.vsix
+There are three ways to install it.
+
+### 1. Ask an agent (fastest)
+
+In Claude Code, Codex, or Antigravity, in VS Code or in the Antigravity App, send:
+
+```text
+Install SEEK-MATH from https://github.com/EulerVertex-opensource/SEEK, following its INSTALL.md.
 ```
 
-or in the Extensions view, choose **…** → **Install from VSIX…**. Then reload VS Code. To build the `.vsix` from source, see [CONTRIBUTING.md](CONTRIBUTING.md#option-b-package-a-vsix). [Getting started](docs/getting-started.md#install-the-extension) covers updating and removing the extension.
+The agent finds out where it runs and installs the right product from the latest release, with whatever Node.js, Git, or TeX is missing. It then offers to set up a first example, problem L01, in `~/SEEK-MATH/L01`, and gives you the message that runs it, in a new chat, through to a compiled PDF. [INSTALL.md](INSTALL.md) is its instructions.
+
+### 2. Install the release yourself
+
+Download from the [latest release](https://github.com/EulerVertex-opensource/SEEK/releases/latest):
+
+| Product | Release file | Install |
+| --- | --- | --- |
+| SEEK-MATH for VS Code | `seek-math-vscode.vsix` | `code --install-extension seek-math-vscode.vsix`, or in the Extensions view **…** → **Install from VSIX…**; then reload VS Code |
+| SEEK-MATH for the Antigravity App | `seek-math-antigravity.zip` | unpack it into `~/.gemini/config/plugins/seek-math` (Windows: `%USERPROFILE%\.gemini\config\plugins\seek-math`), so that `plugin.json` is directly in that folder; then restart the App |
+
+`SHA256SUMS` on the release lists the checksum of each file, to check a download (`shasum -a 256 <file>` on macOS, `sha256sum` on Linux, `Get-FileHash` on Windows). [Getting started](docs/getting-started.md#install-the-extension) covers updating and removing the VS Code extension.
+
+### 3. Build from source
+
+For contributors: `pnpm run package` builds the VS Code extension and `pnpm run package:antigravity` the App plugin, as development builds that never replace a release. See [CONTRIBUTING.md](CONTRIBUTING.md#option-b-package-a-vsix) and [Option C](CONTRIBUTING.md#option-c-package-the-antigravity-app-plugin).
 
 ## Quick start
 
-1. Enable Git integration for your Overleaf project, clone it, and open the clone in VS Code.
-2. Run **SEEK-MATH: Open Dashboard**, then **Project → Initialize Shared Research Scaffold**.
-3. Commit and push the new `research/` folder, `.research-assistant.json`, and `.gitignore`.
-4. Run **SEEK-MATH: Start Research Loop**, then enter `/research-loop` in Claude Code (or `$research-loop` in Codex).
+With your own project (an example set up by the agent is already prepared):
+
+1. Put the LaTeX project in a Git repository. For Overleaf, enable its Git integration and clone the project.
+2. Open the dashboard:
+   - **VS Code:** open the folder, then run **SEEK-MATH: Open Dashboard**.
+   - **Antigravity App:** add the folder under **Projects**, start a conversation in it, and open **SEEK-MATH** from the side pane's **+** menu.
+3. Choose **Project → Initialize Shared Research Scaffold**, then commit and push the new `research/` folder, `.research-assistant.json`, and `.gitignore`.
+4. Start the research loop from the dashboard, then send `/research-loop` in the agent's chat (`$research-loop` in Codex).
+
+For autonomous runs, set the agent so that it does not stop to ask: in Antigravity, the execution policy **Auto**; in Codex, trust the project, approve and turn on SEEK-MATH's hooks with `/hooks`, and choose the permissions **Custom (config.toml)**. Claude Code needs nothing.
 
 SEEK-MATH does not modify your manuscript, and Overleaf compiles it as before. [Getting started](docs/getting-started.md) covers the setup in detail.
 
@@ -118,7 +147,7 @@ If you use SEEK in your research, please cite the SEEK-MATH paper. The citation 
   title   = {{SEEK-MATH}: Engineering Long-Term Mathematical Research with Humans and {AI}},
   author  = {Liu, Mingshuo and Peng, Xiangwei and Wang, Tianhao and Wang, Xiaokang and Zhuang, Xu and Lei, Lihua and Tian, Lu},
   year    = {2026},
-  version = {0.0.4},
+  version = {0.0.5},
   url     = {https://github.com/EulerVertex-opensource/SEEK}
 }
 ```

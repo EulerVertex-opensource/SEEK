@@ -15,13 +15,21 @@ export class RunControl {
 
   // ---------- run control ----------
 
-  async start(this: Controller, provider: AgentProvider, options: { goal?: string; sessionId?: string; force?: boolean; inputKind?: 'goals' | 'intake' } = {}): Promise<LoopState> {
+  /**
+   * `byResearcher`: the researcher started it from the dashboard (never set by the CLI or MCP), so an
+   * autonomous run starts afresh. Otherwise a run in progress carries over, and one that handed back
+   * needs the researcher's permit (renewRun): restarting is no way around the budget or the time limit.
+   */
+  async start(this: Controller, provider: AgentProvider, options: { goal?: string; sessionId?: string; force?: boolean; inputKind?: 'goals' | 'intake'; byResearcher?: boolean } = {}): Promise<LoopState> {
     if (this.state && this.state.status === 'running' && !options.force) {
       // A new goal for a running loop is an extension, never a reason to refuse it.
       if (options.goal?.trim()) return this.extend(options.goal, { provider, sessionId: options.sessionId, inputKind: options.inputKind });
       throw new Error('A research loop is already running. Use resume, or stop it first.');
     }
+    const carried = options.byResearcher ? undefined : await this.carriedRun();
     const state = newState(provider, this.id(), this.now(), this.iterationCap ?? (await this.loopSettings()).iterationCap);
+    this.state = state;
+    if (carried) state.autonomy = carried;
     if (options.goal?.trim()) state.researcherInput = { kind: options.inputKind ?? 'goals', text: options.goal.trim(), at: this.now() };
     this.state = state;
     if (options.sessionId) state.lock = { sessionId: options.sessionId, provider, acquiredAt: this.now(), heartbeatAt: this.now() };
@@ -39,23 +47,24 @@ export class RunControl {
    * Add a new goal. On an approved project this reopens project.md for new required results, keeping the existing ones;
    * on a project still under revision the goal is folded into the draft.
    */
-  async extend(this: Controller, goal: string, options: { provider?: AgentProvider; sessionId?: string; force?: boolean; inputKind?: 'goals' | 'intake' } = {}): Promise<LoopState> {
+  async extend(this: Controller, goal: string, options: { provider?: AgentProvider; sessionId?: string; force?: boolean; inputKind?: 'goals' | 'intake'; byResearcher?: boolean } = {}): Promise<LoopState> {
     if (!goal.trim()) throw new Error('Describe the new goal to add.');
     const state = this.state;
     if (!state || state.status === 'stopped' || state.status === 'idle') {
-      const started = await this.start(options.provider ?? state?.provider ?? 'claude', { goal, sessionId: options.sessionId, force: true, inputKind: options.inputKind });
+      const started = await this.start(options.provider ?? state?.provider ?? 'claude', { goal, sessionId: options.sessionId, force: true, inputKind: options.inputKind, byResearcher: options.byResearcher });
       // An explicit extension of a project under revision drafts the goal in, rather than reviewing the old text.
       if (started.stage !== 'draft_project' && !(await this.isProjectApproved())) await this.setStage('draft_project', { assetId: undefined, planId: undefined, ...clearSelection() });
       return started;
     }
+    // A new goal sends the loop on like a resume: an autonomous run that handed back starts afresh, with the researcher's permit.
+    await this.renewRun(options.byResearcher);
     if (options.provider) state.provider = options.provider;
     if (options.sessionId && !this.heartbeat(options.sessionId, options.force)) throw new Error(`Another session (${state.lock?.sessionId}) is driving this loop. Pass --force to take over.`);
     if (state.status !== 'running') state.runningSince = this.now();
     state.status = 'running';
     state.lastError = null;
     state.researcherInput = { kind: options.inputKind ?? 'goals', text: goal.trim(), at: this.now() };
-    // A new goal sends the loop on like a resume: an autonomous run that handed back starts afresh, and so does every chat's continuation count.
-    if (state.autonomy?.handedOverAt) delete state.autonomy;
+    // So does every chat's continuation count.
     state.autopilot.sessions = {};
     await this.markExtension(goal.trim());
     await this.setStage('draft_project', { assetId: undefined, planId: undefined, ...clearSelection() });
@@ -106,20 +115,28 @@ export class RunControl {
     if (state.status === 'running') { state.status = 'paused'; state.lastError = reason ?? null; await this.save(); await this.event('paused', { reason }); }
   }
 
-  async resume(this: Controller, options: { sessionId?: string; provider?: AgentProvider; force?: boolean; focus?: string[] } = {}): Promise<void> {
+  /** `byResearcher` and `hours`: the researcher resumed from the dashboard, giving the new run this long (never set by the CLI or MCP). */
+  async resume(this: Controller, options: { sessionId?: string; provider?: AgentProvider; force?: boolean; focus?: string[]; byResearcher?: boolean; hours?: number } = {}): Promise<void> {
     const state = this.require();
+    // Resuming after an autonomous run handed back starts a new run with a fresh budget, with the researcher's permit.
+    await this.renewRun(options.byResearcher, options.hours);
     if (options.focus) await this.setFocus(options.focus);
     if (options.provider) state.provider = options.provider;
     if (options.sessionId && !this.heartbeat(options.sessionId, options.force)) throw new Error(`Another session (${state.lock?.sessionId}) is driving this loop. Pass --force to take over.`);
     if (state.status !== 'running') state.runningSince = this.now();
     state.status = 'running';
     state.lastError = null;
-    // Resuming after an autonomous run handed back starts a new run with a fresh budget.
-    if (state.autonomy?.handedOverAt) delete state.autonomy;
     // The continuation cap counts what a chat did since the researcher last sent the loop on, not over the chat's whole life.
     state.autopilot.sessions = {};
     await this.save();
     await this.event('resumed');
+  }
+
+  /** The autonomous run a restarted loop keeps: the one in progress, or a new one where the researcher's permit renews one that handed back. */
+  async carriedRun(this: Controller): Promise<LoopState['autonomy']> {
+    if (!this.state?.autonomy) return undefined;
+    await this.renewRun();
+    return this.state.autonomy;
   }
 
   async stop(this: Controller): Promise<void> {

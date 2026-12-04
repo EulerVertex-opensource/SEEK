@@ -3,6 +3,7 @@ packages:
   - workflows/*
   - capabilities/*
   - domains/*
+  - apps/shared/*
   - apps/*
 onlyBuiltDependencies:
   - esbuild

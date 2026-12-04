@@ -1,0 +1,53 @@
+{
+  "name": "@seek/dashboard",
+  "version": "0.0.5",
+  "private": true,
+  "description": "The dashboard every product shows: the page (the React app, its HTML, its theme, the messages it exchanges) and its back end in src/server, which runs in the product through the DashboardHost interface.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "seek": {
+    "kind": "shared",
+    "requires": [
+      "@seek/kernel",
+      "@seek/sync",
+      "@seek/cli",
+      "@seek/manuscript",
+      "@seek/proof"
+    ],
+    "bundles": {
+      "webview/main": {
+        "entry": "src/index.tsx",
+        "platform": "browser"
+      }
+    },
+    "assets": [
+      {
+        "package": "pdfjs-dist",
+        "from": "build/pdf.worker.min.mjs",
+        "to": "out/webview/pdf.worker.min.mjs"
+      },
+      {
+        "package": "pdfjs-dist",
+        "from": "LICENSE",
+        "to": "out/webview/PDFJS-LICENSE"
+      }
+    ]
+  },
+  "dependencies": {
+    "@seek/kernel": "workspace:*",
+    "@seek/sync": "workspace:*",
+    "@seek/cli": "workspace:*",
+    "@seek/manuscript": "workspace:*",
+    "@seek/proof": "workspace:*",
+    "jsonc-parser": "3.3.1",
+    "katex": "0.17.0",
+    "pdfjs-dist": "4.10.38",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-markdown": "10.1.0",
+    "rehype-katex": "7.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0"
+  }
+}

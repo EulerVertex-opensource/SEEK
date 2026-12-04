@@ -1,0 +1,40 @@
+{
+  "name": "@seek/antigravity",
+  "version": "0.0.5",
+  "private": true,
+  "description": "The Antigravity App plugin: the dashboard and its back end (apps/shared/dashboard) run in an Antigravity sidecar on AntigravityHost, shown in the App's side pane.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "seek": {
+    "kind": "app",
+    "requires": [
+      "@seek/kernel",
+      "@seek/manuscript",
+      "@seek/cli",
+      "@seek/dashboard"
+    ],
+    "bundles": {
+      "host.cjs": {
+        "entry": "src/host.ts",
+        "own": true
+      },
+      "sidecar.cjs": {
+        "entry": "src/sidecar.ts",
+        "own": true
+      },
+      "bridge": {
+        "entry": "src/bridge/index.ts",
+        "platform": "browser",
+        "own": true
+      }
+    }
+  },
+  "dependencies": {
+    "@seek/kernel": "workspace:*",
+    "@seek/manuscript": "workspace:*",
+    "@seek/cli": "workspace:*",
+    "@seek/dashboard": "workspace:*",
+    "jsonc-parser": "3.3.1"
+  }
+}

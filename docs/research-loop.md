@@ -42,7 +42,7 @@ All settings are under **⚙ Settings → Research loop**.
 
 | Setting | Options | Effect |
 | --- | --- | --- |
-| How involved are you | *Review everything* (default), *Approve routine work*, *Work on its own* | Review everything: every result, definition, and goal waits for your approval. Approve routine work: the kinds you select are approved automatically after their checks (by default proofs, supporting results, citations, and definitions). Work on its own: see [Autonomous mode](#autonomous-mode). |
+| How involved are you | *Review everything*, *Approve routine work*, *Work on its own* (default) | Review everything: every result, definition, and goal waits for your approval. Approve routine work: the kinds you select are approved automatically after their checks (by default proofs, supporting results, citations, and definitions). Work on its own: see [Autonomous mode](#autonomous-mode). |
 | When you do not respond | Per situation | Whether the loop waits for definitions it drafted, what happens to a stuck result when you give no direction, whether unanswered questions wait for you, and the question timeout |
 | How thorough | *Careful* (default) or *Fast*, each check adjustable | Counterexample search before proving (every result, main results only, or never); who checks each proof (an independent agent, you, or nobody); whether definitions are agreed before proving; whether a change sends dependent results back to review or marks them *needs re-check*; whether extracted results are checked |
 | Search effort | Rounds, workers, limits | How much effort each object search spends |
@@ -62,9 +62,23 @@ With *I verify every proof myself*, proofs always come to you. With *No separate
 
 ## Autonomous mode
 
-With *Work on its own*, the agent works without you. It asks no questions: each question is kept as an idea, together with the default the agent chose. It approves all kinds automatically. When a result runs out of attempts, the agent either gives it more (`budget allocate <asset> <n> --reason "..."`, which becomes the direction for its next plans) or sets it aside. When only set-aside results remain, it reassesses the goals up to *Goal reassessments* times. It may bring back a set-aside result or add a weaker statement, a special case, or another route as a new required result, but it never removes yours.
+With *Work on its own*, the agent works without you. It asks no questions: each question is kept as an idea, together with the default the agent chose. It approves all kinds automatically. When a result runs out of attempts, the agent either gives it more (`budget allocate <asset> <n> --reason "..."`, which becomes the direction for its next plans) or sets it aside. When only set-aside results remain, it reassesses the goals up to *Goal reassessments* times (3 by default). A set-aside lemma counts whether a main result lists it in `depends_on` or reaches it through one of its open routes. The agent may bring back a set-aside result or add a weaker statement, a special case, or another route as a new required result, but it never removes yours.
 
-Each executed plan and each search round uses one attempt of the *Budget*. When the budget or the optional *Time limit* is used up, or nothing more can be done without you, the loop writes a handoff, pauses, and shows one popup. The handoff lists everything that was approved on an agent's check alone. Resuming starts a new run with a new budget.
+If the independent check rejects a definition that a main result's statement uses, the agent revises it from the verdict, and the loop checks it again, up to two times. If it is still rejected, the run hands back: such a definition decides what the goals mean, so only you can confirm or change it. Outside autonomous mode, it waits for you at once.
+
+Each executed plan and each search round uses one attempt of the *Budget* (50 by default). A run lasts at most the *Time limit* (6 hours by default), counted from when it starts; when time is up the run ends at the agent's next tool call, even in the middle of a stage. A run also ends when every main result is established and accepted. With budget left, a run that has nothing more it can do on its own does not end: the set-aside results on the way to the goals come back, sharing what is left of the budget, each with the direction to take an approach unlike its failed plans. Going on costs one attempt itself, so the run still ends with its budget. It hands back early only when a main definition is still rejected (above) or nothing set aside stands in the way of the goals.
+
+While a run is going the extension stays quiet: no popups, no automatic pulls that need an answer, and the agent's own question tool is refused. When it ends, the loop writes a handoff, pauses, and shows one popup with the outcome (how many main results are established, set aside, or refuted). The handoff lists everything that was approved on an agent's check alone.
+
+After a hand-back the agent may only read files and run read-only loop commands. Only you can start the next run: click *Run 6 more hours* (or *Longer…*) on the Overview, or write to the agent in its chat. The agent cannot start a new run itself.
+
+## Running unattended
+
+An autonomous run never stops to ask you anything: nobody is there to answer. The loop's hooks refuse the agent's own question tool and any permission request that still comes up during a run, and the agent goes on without it. So that ordinary work raises no request, refresh writes each agent's project settings while *Work on its own* is on, and takes them out when it is off:
+
+- **Claude Code**: allow rules for its shell, file, and web tools in `.claude/settings.local.json`.
+- **Codex**: `approval_policy = "never"` and `sandbox_mode = "workspace-write"` in the project's `.codex/config.toml`. Codex reads it only when the project is trusted and the chat's permissions are set to **Custom (config.toml)**; approve and turn on the project's hooks with `/hooks`. A command that needs more than the workspace sandbox allows (the network, say) fails instead of asking.
+- **Antigravity**: it has no project file for this; set its agent preset to **Auto** in Antigravity's settings (Default stops to ask).
 
 ## Object search
 

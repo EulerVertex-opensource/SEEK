@@ -13,9 +13,9 @@ function load(file) {
   return module.exports;
 }
 
-const { NodeIndexService } = load('../apps/vscode/src/services/NodeIndexService.ts');
-const { guardDecision, GUARD_BLOCK_CAP } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
-const { buildPreCommitHook } = load('../apps/vscode/src/services/AgentIntegrationCore.ts');
+const { NodeIndexService } = load('../apps/shared/dashboard/src/server/NodeIndexService.ts');
+const { guardDecision, GUARD_BLOCK_CAP } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
+const { buildPreCommitHook } = load('../apps/shared/cli/src/project/AgentIntegrationCore.ts');
 const { pathsFromConfigText } = load('../kernel/src/store/ProjectPathsCore.ts');
 
 const cli = path.resolve(__dirname, '../apps/vscode/out/research-loop.cjs');

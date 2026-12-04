@@ -5,6 +5,7 @@
   "domain": "@seek/math",
   "workflows": ["@seek/proof"],
   "capabilities": ["@seek/manuscript", "@seek/sync"],
-  "apps": ["@seek/cli", "seek-math"],
+  "shared": ["@seek/cli", "@seek/dashboard"],
+  "apps": ["seek-math", "@seek/antigravity"],
   "host": "apps/vscode"
 }

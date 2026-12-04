@@ -4,12 +4,23 @@ out/
 .DS_Store
 research-local/
 .research-assistant-loop/
-# Assembled by tooling/build/build.cjs from the packages a profile selects
+# Assembled by dev/build/build.cjs from the packages a profile selects
 apps/vscode/out/
 apps/vscode/skills/
 apps/vscode/seek-build.json
 apps/vscode/README.md
 apps/vscode/LICENSE
+# The Antigravity App plugin, as dev/package/antigravity.cjs assembles it
+apps/antigravity/dist/
+/dist/
 
 # Local-only notes (design reviews, paper drafts); never shared
 notes/
+
+# Examples hold only their problem files; what LaTeX makes from them stays out
+/examples/**/*.pdf
+/examples/**/*.aux
+/examples/**/*.log
+/examples/**/*.fls
+/examples/**/*.fdb_latexmk
+/examples/**/*.synctex.gz

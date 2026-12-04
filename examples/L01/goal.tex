@@ -1,0 +1,80 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\newtheorem*{goal}{Goal}
+\newtheorem*{thmA}{Theorem A (may be cited)}
+\newtheorem*{thmB}{Theorem B (may be cited)}
+\theoremstyle{definition}
+\newtheorem*{notation}{Notation}
+
+\begin{document}
+
+\begin{notation}
+For an integer $q\ge1$ and a Dirichlet character $\chi$ modulo $q$ (with $\chi(n)=0$ when $\gcd(n,q)>1$), $L(\chi,s)$ is the meromorphic continuation to $\mathbb C$ of $\sum_{n\ge1}\chi(n)n^{-s}$, at level $q$. Define the entire function
+\[
+L^{\mathrm{ent}}(\chi,s)=
+\begin{cases}
+L(\chi,s) & \text{if } \chi \text{ is not principal modulo } q,\\
+(s-1)\,L(\chi,s) & \text{if } \chi \text{ is principal (value at } s=1 \text{ by continuity)}.
+\end{cases}
+\]
+$\Lambda$ is the von Mangoldt function and $\varphi$ is Euler's totient. For an odd prime $d$, $\chi_d=\left(\frac{\cdot}{d}\right)$ is the Legendre symbol, and for a character $\xi$ modulo $M$ with $\gcd(M,d)=1$, $\xi\chi_d$ is the character modulo $Md$ given by $n\mapsto\xi(n)\chi_d(n)$. Sums $\sum_\xi$ run over all $\varphi(M)$ Dirichlet characters modulo $M$.
+
+Fix an integer $M\ge1$. For an odd prime $d$ with $\gcd(M,d)=1$ define, for $n\ge1$ and real $x>0$,
+\[
+\lambda_d(n)=
+\begin{cases}
+\Lambda(n)\bigl(1-\chi_d(n)\bigr) & \text{if } n\equiv 1 \pmod M,\\
+0 & \text{otherwise,}
+\end{cases}
+\qquad
+S_0(x)=\sum_{1\le k\le x}\frac{\lambda_d(k)}{k},\qquad
+S_1(x)=\frac1x\sum_{1\le k\le x}\lambda_d(k),
+\]
+\[
+\Delta_d=\frac{1}{\varphi(M)}\left(\sum_{\xi}\left[\frac{(L^{\mathrm{ent}})'}{L^{\mathrm{ent}}}(\xi\chi_d,1)-\frac{(L^{\mathrm{ent}})'}{L^{\mathrm{ent}}}(\xi,1)\right]-1\right),
+\]
+where $(L^{\mathrm{ent}})'$ is the derivative in $s$ (every $L^{\mathrm{ent}}(\cdot,1)$ here is nonzero), and the \emph{prime error}
+\[
+R_d(x)=S_0(x)-S_1(x)-\frac{\log x}{\varphi(M)}-\operatorname{Re}\Delta_d .
+\]
+\end{notation}
+
+\begin{goal}[A one-sided bound on the prime error gives a zero-free half-plane]
+Let $M\ge1$, let $a$ be a unit modulo $M$, and let $\beta>\tfrac12$. Assume that every prime $d\equiv a\pmod M$ satisfies $d\equiv 7\pmod 8$, and that for every such prime $d$ there is $X_d>0$ with
+\[
+R_d(x)\le x^{\beta-1}\qquad\text{for all real } x\ge X_d .
+\]
+Then $L^{\mathrm{ent}}(\chi,\rho)\neq0$ for every Dirichlet character $\chi$ modulo $M$ and every $\rho\in\mathbb C$ with $\operatorname{Re}\rho>\beta$.
+\end{goal}
+
+\section*{Results you may cite}
+
+\begin{thmA}[Zero density for quadratic twists]
+Fix $N\ge1$, a Dirichlet character $\xi$ modulo $N$, and reals $\eta>0$ and $y$. Let $S(x)$ be the set of primes $d\le x$ with $d\equiv7\pmod8$ and $\gcd(N,d)=1$ such that $L^{\mathrm{ent}}(\xi\chi_d,s)=0$ for some $s$ with $\operatorname{Re}s\ge\tfrac12+9\eta$ and $|\operatorname{Im}s|\le y$. Then $\#S(x)\le A\,x^{1-\eta/2}$ for all integers $x\ge x_0$, for some $A,x_0$ depending only on $N,\xi,\eta,y$.
+\end{thmA}
+
+\begin{thmB}[A good twist exists]
+Let $N\ge1$, let $\beta,y\in\mathbb R$ with $\beta>\tfrac12$, and let $a$ be a unit modulo $N$. Assume every prime $d\equiv a\pmod N$ satisfies $d\equiv7\pmod8$ and $\gcd(N,d)=1$. Then there is a prime $d\equiv a\pmod N$ such that $L^{\mathrm{ent}}(\xi\chi_d,s)\ne0$ for every Dirichlet character $\xi$ modulo $N$ and every $s$ with $\operatorname{Re}s\ge\beta$ and $|\operatorname{Im}s|\le y$.
+\end{thmB}
+
+\section*{Rules}
+
+\paragraph{You may also cite without proof} (standard textbook facts):
+\begin{itemize}
+\item basic theory of Dirichlet characters: orthogonality, induced and primitive characters, conductors;
+\item quadratic reciprocity and its supplementary laws;
+\item analytic continuation and the functional equation of $L(\chi,s)$; $L(\chi,s)\ne0$ for $\operatorname{Re}s\ge1$ (and $s\ne1$ if $\chi$ is principal); the Euler product and $-\frac{L'}{L}(\chi,s)=\sum_{n\ge1}\chi(n)\Lambda(n)n^{-s}$ for $\operatorname{Re}s>1$;
+\item the prime number theorem in arithmetic progressions and Dirichlet's theorem;
+\item standard real and complex analysis: Fubini--Tonelli, dominated convergence, Morera, the identity theorem, Laurent expansions and residues, Hadamard's three-lines theorem, Phragm\'en--Lindel\"of.
+\end{itemize}
+
+\paragraph{Everything else} you use must be proved in full in your proof. In particular, any statement about Laplace or Mellin transforms of the prime error, and any Landau-type theorem on transforms or Dirichlet series with nonnegative coefficients, must be proved.
+
+\paragraph{Unproved statements.} You may not assume or cite the Riemann hypothesis, the generalized Riemann hypothesis, the Lindel\"of hypothesis, any other open conjecture, or any result whose proof depends on one of them.
+
+\paragraph{Honesty.} If you cannot produce a complete proof, do not claim one. In that case write in your output what you have established, and state precisely which steps remain unproved.
+
+\paragraph{Sources.} You may search the web and read the literature. Do not consult the \texttt{lsernau/grh-lean} repository, any other formalization of this result, or any natural-language account of its proof, including the manuscript and knowledge base that accompany that repository.
+
+\end{document}

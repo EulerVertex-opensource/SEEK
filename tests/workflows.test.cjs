@@ -38,7 +38,7 @@ test('the seek-math profile assembles the proof workflow: its sections on the Co
 });
 
 test('a profile whose domain binds a type to a workflow it does not include is refused when the Controller is assembled', () => {
-  const none = { '@seek/workflows': path.resolve(__dirname, '../tooling/check/no-workflows.ts') };
+  const none = { '@seek/workflows': path.resolve(__dirname, '../dev/check/no-workflows.ts') };
   assert.throws(() => load('../kernel/src/controller/Controller.ts', none), /This profile does not include the proof workflow \(for theorem\)/);
   // A workflow that declares the proof stages under another name.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'seek-workflow-'));

@@ -12,7 +12,7 @@ function load(file) {
 }
 
 const { ROLE_CONTRACTS, AUTHORITY, ENFORCEMENT_TIERS, roleFor } = load('../kernel/src/roles/contracts.ts');
-const { preToolUseDecision } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
+const { preToolUseDecision } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
 const { UNDERSTANDING_PATH } = load('../kernel/src/protocol/understandingLevels.ts');
 const { createSeek } = load('../kernel/src/seek.ts');
 

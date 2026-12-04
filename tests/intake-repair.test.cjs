@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -12,9 +13,9 @@ function load(file) {
 }
 
 const { Controller } = load('../kernel/src/controller/Controller.ts');
-const { collectGraphPayload } = load('../apps/vscode/src/services/GraphViewModel.ts');
-const { wordDiff } = load('../apps/vscode/webview/graph/ProofDiff.tsx');
-const { repairPayload, repairGraph } = load('../apps/vscode/webview/graph/graphModel.ts');
+const { collectGraphPayload } = load('../apps/shared/dashboard/src/server/GraphViewModel.ts');
+const { wordDiff } = load('../apps/shared/dashboard/src/graph/ProofDiff.tsx');
+const { repairPayload, repairGraph } = load('../apps/shared/dashboard/src/graph/graphModel.ts');
 
 const paths = { config: '.research-assistant.json', mainTex: 'main.tex', bibliography: 'references.bib', macroFiles: [], notations: null, sections: 'sections', researchRoot: 'research', projectMd: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', library: 'research/library', writingRoot: 'research/writing', writingOutline: 'research/writing/outline.md', writingSections: 'research/writing/sections', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' };
 const SETTINGS = '.research-assistant-loop/settings.json';
@@ -28,7 +29,9 @@ const definition = () => matter.stringify('\nA natural number is a member of N.\
 const settings = (rigor = {}) => JSON.stringify({ version: 1, rigor: { refuteSearch: 'off', agreeDefinitions: 'off', ...rigor } });
 const projectMd = (required) => `---\ntype: project\nschema_version: 2\nrequired_results:\n${required.map((id) => `  - id: ${id}\n    role: main result`).join('\n')}\n---\n\n# Project\n\n## Main Problem\n\nComplete the researcher's results.\n\n## Scope and Assumptions\n\nNatural numbers.\n\n## Intended Contribution\n\nFill the gap in the main theorem.\n\n## Background\n\nNone.\n`;
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,

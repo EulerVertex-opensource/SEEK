@@ -155,7 +155,7 @@ test('the route map digest changes with a route, a lemma statement, or the goal,
 });
 
 test('route map model: lemma order, the point that holds each route, and what holds the result up', () => {
-  const model = load('../apps/vscode/webview/graph/routeModel.ts');
+  const model = load('../apps/shared/dashboard/src/graph/routeModel.ts');
   const node = (id, progress, extra = {}) => ({ id, title: id.toUpperCase(), progress, progressLabel: progress, progressDetail: '', ...extra });
   const byId = new Map([node('a', 'done'), node('b', 'waiting'), node('c', 'needs_you', { progressDetail: 'Answer the question' }), node('d', 'stuck'), node('e', 'working'), node('dep', 'needs_you')].map((item) => [item.id, item]));
   const route = (planId, lemmas, extra = {}) => ({ planId, title: planId, target: 'goal', origin: 'agent', state: 'live', reduction: 'verified', lemmas, settledLemmas: 0, left: 1, ...extra });

@@ -216,8 +216,7 @@ test('bundled skills: seventeen skills, each referenced script is built and inst
   const skillsRoot = path.resolve(__dirname, '../apps/vscode/skills');
   const skills = fs.readdirSync(skillsRoot).filter((name) => fs.existsSync(path.join(skillsRoot, name, 'SKILL.md'))).sort();
   assert.deepEqual(skills, ['check-notation', 'draft-latex', 'execute-proof', 'explore-research', 'extract-research-nodes', 'import-math-paper', 'merge-routes', 'plan-manuscript', 'plan-proof', 'plan-routes', 'research-loop', 'research-maintenance', 'revise-manuscript-prose', 'search-object', 'teach', 'verify-node', 'verify-proof']);
-  const vscode = { Uri: {}, workspace: {}, FileType: {} };
-  const { SKILL_SCRIPTS, isBundledSkillManifest } = load('../apps/vscode/src/services/SkillInstallerService.ts', { vscode });
+  const { SKILL_SCRIPTS, isBundledSkillManifest } = load('../apps/shared/cli/src/project/SkillInstallerService.ts');
   const { RETIRED_SKILLS } = load('../kernel/src/executors/AgentProviders.ts');
   for (const skill of skills) {
     const manifest = fs.readFileSync(path.join(skillsRoot, skill, 'SKILL.md'), 'utf8');
@@ -233,7 +232,7 @@ test('bundled skills: seventeen skills, each referenced script is built and inst
 });
 
 test('the generated .gitignore covers every preinstalled skill and generated agent file, and nothing of the researcher\'s', () => {
-  const { generatedAgentIgnores } = load('../apps/vscode/src/services/AgentIntegrationCore.ts');
+  const { generatedAgentIgnores } = load('../apps/shared/cli/src/project/AgentIntegrationCore.ts');
   const skills = fs.readdirSync(path.resolve(__dirname, '../apps/vscode/skills')).filter((name) => fs.existsSync(path.resolve(__dirname, '../apps/vscode/skills', name, 'SKILL.md')));
   const ignores = generatedAgentIgnores(skills);
   for (const dir of ['.claude/skills', '.agents/skills']) {

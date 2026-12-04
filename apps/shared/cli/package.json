@@ -1,0 +1,30 @@
+{
+  "name": "@seek/cli",
+  "version": "0.0.5",
+  "private": true,
+  "description": "Agent-facing hosts and project setup: the research-loop CLI (and `research-loop setup`), its MCP bridge, provider hooks, the maintenance CLI, and src/project (a project's scaffold, skills, and agent hooks, as every product sets them up).",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "seek": {
+    "kind": "shared",
+    "requires": [
+      "@seek/kernel",
+      "@seek/sync",
+      "@seek/manuscript",
+      "@seek/proof"
+    ],
+    "bundles": {
+      "research-loop.cjs": "src/researchLoop.ts",
+      "research-loop-mcp.cjs": "src/researchLoopMcp.ts",
+      "research-maintenance.cjs": "src/researchMaintenance.ts"
+    }
+  },
+  "dependencies": {
+    "@seek/kernel": "workspace:*",
+    "@seek/sync": "workspace:*",
+    "@seek/manuscript": "workspace:*",
+    "@seek/proof": "workspace:*",
+    "jsonc-parser": "3.3.1"
+  }
+}

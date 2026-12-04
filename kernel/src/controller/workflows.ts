@@ -88,6 +88,8 @@ export interface Workflow {
   readonly attempt?: string;
   /** Widen the targets in scope beyond the goals' closure (the lemmas of open routes, say). */
   scope?(this: Controller, roots: string[], base: Closure, assets: Map<string, AssetInfo>): Promise<Closure>;
+  /** What results rest on beside their depends_on (the lemmas of a result's open routes, say), by result. */
+  restsOn?(this: Controller, assets: Map<string, AssetInfo>): Promise<Map<string, string[]>>;
   /** A goal this workflow cannot pursue as it stands: the project stage that fixes it. */
   goals?(this: Controller, base: string[], assets: Map<string, AssetInfo>): Promise<Selection | undefined>;
   /** This workflow's part of a selection pass. */

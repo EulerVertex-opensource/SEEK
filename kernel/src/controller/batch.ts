@@ -132,7 +132,7 @@ export class Batch {
       // Attempts spent by earlier items may have used up the budget: the run ends now that the batch is reported.
       const run = await this.autonomy();
       const over = run ? this.autonomyOver(run, await this.loopSettings()) : undefined;
-      if (over) return { stage: this.require().stage, message: `Item ${item.item}: ${result.message}\n${await this.handOver(over)}` };
+      if (over) return { stage: this.require().stage, message: `Item ${item.item}: ${result.message}\n${await this.handOver(over.kind, over.text)}` };
       return { stage: 'select', message: `Item ${item.item}: ${result.message}\nEvery item of the batch is reported. Continue with ${LOOP_COMMAND} next.` };
     }
     await this.save();

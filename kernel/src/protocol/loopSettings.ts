@@ -1,4 +1,4 @@
-import { AUTO_APPROVE_RULES, AutoApprovePolicy, AutonomyPolicy, LOOP_NUMBER_KEYS, LoopNumberKey, LoopSettings, RIGOR_KEYS, RIGOR_OPTIONS, RigorKey, RigorPolicy, SettingsErrors, SettingsPatch, lazy, settingsOrder } from './settings';
+import { AUTO_APPROVE_RULES, AutoApprovePolicy, AutonomyPolicy, LOOP_NUMBER_KEYS, LoopNumberKey, LoopSettings, PROVIDER_SETTINGS, RIGOR_KEYS, RIGOR_OPTIONS, RigorKey, RigorPolicy, SettingsErrors, SettingsPatch, lazy, settingsOrder } from './settings';
 import type { LoopNumberField, RigorField, RigorGroup, RigorSetting } from './kernelSettings';
 import { protocols } from './workflows';
 
@@ -20,7 +20,8 @@ export const DEFAULT_AUTO_APPROVE: AutoApprovePolicy = lazy(() => ({ enabled: fa
 
 /** What autonomous mode approves: every rule, each still judged from the file itself. */
 export const AUTONOMOUS_AUTO_APPROVE: AutoApprovePolicy = lazy(() => ({ enabled: true, ...Object.fromEntries(AUTO_APPROVE_RULES.map((rule) => [rule, true])) }) as AutoApprovePolicy, {} as AutoApprovePolicy);
-export const DEFAULT_AUTONOMY: AutonomyPolicy = { enabled: false };
+/** The loop works on its own unless the researcher chooses to review each step. */
+export const DEFAULT_AUTONOMY: AutonomyPolicy = { enabled: true };
 
 /**
  * Where each rigor policy appears in the Settings view: `checks` under "How thorough" (what the loop
@@ -102,8 +103,9 @@ const clampInt = (value: unknown, [min, max]: readonly [number, number], fallbac
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
 
 /**
- * Read the loop policy leniently, but fail closed: a missing or malformed
- * autoApprove or autonomy block means auto mode or autonomous mode is off.
+ * Read the loop policy leniently, but fail closed: a malformed autoApprove or
+ * autonomy block means auto mode or autonomous mode is off. A missing block takes
+ * the default (autonomous mode on).
  */
 export function normalizeLoopSettings(raw: unknown): { settings: LoopSettings; problems: string[] } {
   const problems: string[] = [];
@@ -120,9 +122,9 @@ export function normalizeLoopSettings(raw: unknown): { settings: LoopSettings; p
   const autonomyInput = input.autonomy;
   let autonomy: AutonomyPolicy = { ...DEFAULT_AUTONOMY };
   if (autonomyInput !== undefined) {
-    const enabled = autonomyInput && typeof autonomyInput === 'object' && !Array.isArray(autonomyInput) ? (autonomyInput as Record<string, unknown>).enabled : undefined;
-    if (enabled === undefined || typeof enabled === 'boolean') autonomy = { enabled: enabled === true };
-    else problems.push('autonomy is malformed; autonomous mode is off.');
+    const block = autonomyInput && typeof autonomyInput === 'object' && !Array.isArray(autonomyInput) ? autonomyInput as Record<string, unknown> : undefined;
+    if (typeof block?.enabled === 'boolean') autonomy = { enabled: block.enabled };
+    else if (!block || block.enabled !== undefined) { autonomy = { enabled: false }; problems.push('autonomy is malformed; autonomous mode is off.'); }
   }
   const rigorInput = input.rigor && typeof input.rigor === 'object' && !Array.isArray(input.rigor) ? input.rigor as Record<string, unknown> : {};
   if (input.rigor !== undefined && rigorInput !== input.rigor) problems.push('rigor is malformed; using the careful defaults.');
@@ -152,7 +154,10 @@ export function normalizeLoopSettings(raw: unknown): { settings: LoopSettings; p
 /** Parse the settings file text; unreadable JSON falls back to defaults (auto mode off). */
 export function parseLoopSettings(text: string | undefined): { settings: LoopSettings; problems: string[] } {
   if (!text?.trim()) return normalizeLoopSettings(undefined);
-  try { return normalizeLoopSettings(JSON.parse(text)); } catch { return { settings: normalizeLoopSettings(undefined).settings, problems: ['Loop settings file is not valid JSON; using defaults with auto mode off.'] }; }
+  try { return normalizeLoopSettings(JSON.parse(text)); } catch {
+    const fallback = normalizeLoopSettings(undefined).settings;
+    return { settings: { ...fallback, autoApprove: { ...fallback.autoApprove, enabled: false }, autonomy: { enabled: false } }, problems: ['Loop settings file is not valid JSON; using defaults with auto mode and autonomous mode off.'] };
+  }
 }
 
 export function applyLoopPatch(settings: LoopSettings, patch: SettingsPatch['loop']): LoopSettings {
@@ -173,7 +178,7 @@ export function validateSettingsPatch(patch: SettingsPatch, budgetStages: readon
   const bool = (key: string, value: unknown) => { if (value !== undefined && typeof value !== 'boolean') errors[key] = 'Expected on or off.'; };
 
   if (patch.agent) {
-    oneOf('agent.provider', patch.agent.provider, ['auto', 'claude', 'codex']);
+    oneOf('agent.provider', patch.agent.provider, [...PROVIDER_SETTINGS]);
     bool('agent.useDefaultOnStart', patch.agent.useDefaultOnStart);
   }
   if (patch.loop) {

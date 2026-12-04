@@ -84,7 +84,9 @@ export const projectStages = {
         delete state.extension;
         state.researcherInput = undefined;
         await this.setStage('select', { assetId: undefined });
-        return { stage: 'select', message: await this.handOver(`it found ${exploration!.nothing} (${report.summary.split('\n')[0]})`) };
+        const kind = await this.idleKind();
+        const going = kind === 'stuck' && run ? await this.goOn(run, `it found ${exploration!.nothing}`) : undefined;
+        return { stage: 'select', message: going ?? await this.handOver(kind, `it found ${exploration!.nothing} (${report.summary.split('\n')[0]})`) };
       }
       if (exploring && !added.length) throw new Error(`Nothing changed: ${exploration!.unchanged}, or run ${LOOP_COMMAND} report none --summary "<why>".`);
       // The goals as project.md now states them: a workflow may refuse ones it cannot pursue (Workflow.goalsProblem).
@@ -116,7 +118,8 @@ export const projectStages = {
           delete state.extension;
           state.researcherInput = undefined;
           await this.setStage('select', { assetId: undefined });
-          return { stage: 'select', message: await this.handOver(`it found no sound revision of the goals (${why})`) };
+          const going = run ? await this.goOn(run, 'it found no sound revision of the goals') : undefined;
+          return { stage: 'select', message: going ?? await this.handOver('stuck', `it found no sound revision of the goals (${why})`) };
         }
         if (!added.length && !broughtBack.length) throw new Error(`Nothing changed: bring back a set-aside result (${LOOP_COMMAND} budget allocate <id> <n> --reason "..."), add a goal under a new asset ID in required_results, or run ${LOOP_COMMAND} report none --summary "<why>".`);
         const blocked = await this.setAsideDependencies(broughtBack);

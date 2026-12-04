@@ -105,7 +105,7 @@ export class StageReports {
       try { validateResearchFile(file, raw, folders, paperIds, planWords ? { planEvidence: () => planWords! } : {}); } catch (error) { problems.push(error instanceof Error ? error.message : String(error)); continue; }
       const data = parseMarkdown(raw).data;
       const changed: ChangedFile = { state, stage, file, raw, data, modified: modified.includes(file), inLibrary, folders, isIn: (target) => isIn(file, target), cache };
-      if (changed.modified && spec?.keepsExisting && !inLibrary && !isIn(file, folders.ideas)) problems.push(`${file}: existing files may not be changed during ${stage}.`);
+      if (changed.modified && spec?.keepsExisting && !inLibrary && !isIn(file, folders.ideas) && !allowedFiles.has(file)) problems.push(`${file}: existing files may not be changed during ${stage}.`);
       if (spec?.validateFile) problems.push(...await spec.validateFile.call(this, changed));
       for (const rules of fileRules()) problems.push(...await rules.call(this, changed));
       if (isIn(file, folders.plans) && data.type === 'plan') {

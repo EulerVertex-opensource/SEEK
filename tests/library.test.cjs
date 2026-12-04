@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { pinManual } = require('./manual-mode.cjs');
 const { test } = require('node:test');
 const path = require('node:path');
 const esbuild = require('esbuild');
@@ -14,9 +15,9 @@ function load(file) {
 
 const { Controller } = load('../kernel/src/controller/Controller.ts');
 const { locateNodeFile, libraryProblems, findNodeFile } = load('../kernel/src/store/registry.ts');
-const { preToolUseDecision } = load('../apps/cli/src/hooks/ResearchLoopHooks.ts');
+const { preToolUseDecision } = load('../apps/shared/cli/src/hooks/ResearchLoopHooks.ts');
 const { planContext, renderContext } = load('../kernel/src/controller/derive/ResearchContext.ts');
-const { buildGraphPayload } = load('../apps/vscode/src/services/GraphViewModel.ts');
+const { buildGraphPayload } = load('../apps/shared/dashboard/src/server/GraphViewModel.ts');
 const { planResearchInterlinks } = load('../kernel/src/store/ResearchInterlinks.ts');
 
 const paths = { config: '.research-assistant.json', mainTex: 'main.tex', bibliography: 'references.bib', macroFiles: [], notations: null, sections: 'sections', researchRoot: 'research', projectMd: 'research/project.md', paperIndex: 'research/papers.md', assets: 'research/assets', definitions: 'research/definitions', ideas: 'research/ideas', plans: 'research/plans', library: 'research/library', writingRoot: 'research/writing', writingOutline: 'research/writing/outline.md', writingSections: 'research/writing/sections', papers: 'research/papers', localSourcePdfs: 'research-local/raw_papers' };
@@ -24,7 +25,9 @@ const project = '---\ntype: project\nschema_version: 2\nrequired_results:\n  - i
 const node = (type, title, extra = {}, body = '## Statement\n\nEvery n satisfies P(n).\n') => matter.stringify(`\n${body}`, { type, title, status: 'draft', source: { kind: 'original' }, depends_on: [], ...(type === 'definition' ? {} : { uses_definitions: [] }), tags: [], ...extra });
 const LIB = 'research/library/thesis/assets';
 
-function memoryFiles(initial = {}) {
+const memoryFiles = (initial) => pinManual(rawMemoryFiles(initial));
+
+function rawMemoryFiles(initial = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,
@@ -257,7 +260,7 @@ test('the plan pack lists library analogues; an adapting plan must say what tran
 test('library results stay out of the Assets list', () => {
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
-  const built = esbuild.buildSync({ entryPoints: [path.resolve(__dirname, '../apps/vscode/webview/components/NodeList.tsx')], bundle: true, write: false, platform: 'node', format: 'cjs', external: ['react'] });
+  const built = esbuild.buildSync({ entryPoints: [path.resolve(__dirname, '../apps/shared/dashboard/src/components/NodeList.tsx')], bundle: true, write: false, platform: 'node', format: 'cjs', external: ['react'] });
   const module = { exports: {} };
   new Function('module', 'exports', 'require', built.outputFiles[0].text)(module, module.exports, require);
   const { NodeList } = module.exports;
