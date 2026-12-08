@@ -15,7 +15,7 @@ SEEK-MATH keeps a research project's claims, definitions, ideas, proof attempts,
 
 ![The Overview: what the agent is doing, what waits for you, and progress on each main result](apps/vscode/media/screenshots/overview.png)
 
-SEEK-MATH is the mathematics edition of SEEK (Science Exploration Engine Kernel). It is a preview: features and the interface may still change, and `research-maintenance migrate` upgrades projects written by earlier versions.
+SEEK-MATH is the mathematics edition of SEEK (Science Exploration Engine Kernel). `research-maintenance migrate` upgrades projects written by earlier versions.
 
 ## What it does
 

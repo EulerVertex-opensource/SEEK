@@ -40,7 +40,6 @@
     "Education",
     "Other"
   ],
-  "preview": true,
   "activationEvents": [
     "onStartupFinished"
   ],
