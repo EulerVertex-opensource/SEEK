@@ -147,7 +147,7 @@ If you use SEEK in your research, please cite the SEEK-MATH paper. The citation 
   title   = {{SEEK-MATH}: Engineering Long-Term Mathematical Research with Humans and {AI}},
   author  = {Liu, Mingshuo and Peng, Xiangwei and Wang, Tianhao and Wang, Xiaokang and Zhuang, Xu and Lei, Lihua and Tian, Lu},
   year    = {2026},
-  version = {0.0.5},
+  version = {1.0.0},
   url     = {https://github.com/EulerVertex-opensource/SEEK}
 }
 ```

@@ -1,6 +1,6 @@
 {
   "name": "@seek/cli",
-  "version": "0.0.5",
+  "version": "1.0.0",
   "private": true,
   "description": "Agent-facing hosts and project setup: the research-loop CLI (and `research-loop setup`), its MCP bridge, provider hooks, the maintenance CLI, and src/project (a project's scaffold, skills, and agent hooks, as every product sets them up).",
   "exports": {

@@ -1,6 +1,6 @@
 {
   "name": "@seek/dashboard",
-  "version": "0.0.5",
+  "version": "1.0.0",
   "private": true,
   "description": "The dashboard every product shows: the page (the React app, its HTML, its theme, the messages it exchanges) and its back end in src/server, which runs in the product through the DashboardHost interface.",
   "exports": {

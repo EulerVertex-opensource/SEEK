@@ -1,6 +1,6 @@
 {
   "name": "@seek/antigravity",
-  "version": "0.0.5",
+  "version": "1.0.0",
   "private": true,
   "description": "The Antigravity App plugin: the dashboard and its back end (apps/shared/dashboard) run in an Antigravity sidecar on AntigravityHost, shown in the App's side pane.",
   "exports": {

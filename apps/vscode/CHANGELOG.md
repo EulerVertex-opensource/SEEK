@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
 - SEEK-MATH is no longer marked as a preview.
 - SEEK and SEEK-MATH are now licensed under the Apache License 2.0, in place of CC BY-NC-SA 4.0. Copyright © 2026 Mathhead, Inc.

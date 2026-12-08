@@ -1,7 +1,7 @@
 {
   "name": "seek",
   "private": true,
-  "version": "0.0.5",
+  "version": "1.0.0",
   "description": "SEEK — Science Exploration Engine Kernel. Workspace root: the kernel, capabilities, domains, apps, and the profiles that assemble them.",
   "packageManager": "pnpm@10.33.0",
   "scripts": {

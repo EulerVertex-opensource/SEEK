@@ -1,6 +1,6 @@
 {
   "name": "@seek/math",
-  "version": "0.0.5",
+  "version": "1.0.0",
   "private": true,
   "description": "SEEK-MATH domain: mathematical object types, templates, and prompts within the four kernel families.",
   "exports": {

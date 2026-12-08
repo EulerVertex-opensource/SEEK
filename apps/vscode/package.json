@@ -2,7 +2,7 @@
   "name": "seek-math",
   "displayName": "SEEK-MATH",
   "description": "Mathematical research with AI agents, run as an engineering project: claims, proofs, and reviews as versioned files in Git, worked on with Claude Code, Codex, or Antigravity.",
-  "version": "0.0.5",
+  "version": "1.0.0",
   "publisher": "EulerVertex",
   "author": {
     "name": "EulerVertex"

@@ -1,6 +1,6 @@
 {
   "name": "@seek/manuscript",
-  "version": "0.0.5",
+  "version": "1.0.0",
   "private": true,
   "description": "Manuscript capability: drafting and keeping a LaTeX manuscript bound to research objects.",
   "exports": {
