@@ -92,7 +92,7 @@ With your own project (an example set up by the agent is already prepared):
 2. Open the dashboard:
    - **VS Code:** open the folder, then run **SEEK-MATH: Open Dashboard**.
    - **Antigravity App:** add the folder under **Projects**, start a conversation in it, and open **SEEK-MATH** from the side pane's **+** menu.
-3. Choose **Project → Initialize Shared Research Scaffold**, then commit and push the new `research/` folder, `.research-assistant.json`, and `.gitignore`.
+3. Open **Project goals** and choose **Initialize Shared Research Scaffold**, then commit and push the new `research/` folder, `.research-assistant.json`, and `.gitignore`.
 4. Start the research loop from the dashboard, then send `/research-loop` in the agent's chat (`$research-loop` in Codex).
 
 For autonomous runs, set the agent so that it does not stop to ask: in Antigravity, the execution policy **Auto**; in Codex, trust the project, approve and turn on SEEK-MATH's hooks with `/hooks`, and choose the permissions **Custom (config.toml)**. Claude Code needs nothing.
@@ -156,4 +156,4 @@ Mingshuo Liu, Xiangwei Peng, Tianhao Wang, and Xiaokang Wang contributed equally
 
 ## License
 
-[CC BY-NC-SA 4.0](LICENSE).
+[Apache License 2.0](LICENSE). Copyright © 2026 Mathhead, Inc.

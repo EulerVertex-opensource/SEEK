@@ -6,3 +6,4 @@ tsconfig*.json
 out/webview/*.js.map
 out/extension.js.map
 *.vsix
+media/screenshots/**
