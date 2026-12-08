@@ -1,13 +1,13 @@
 {
   "name": "seek-math",
   "displayName": "SEEK-MATH",
-  "description": "Mathematical research with AI agents, run as an engineering project: claims, proofs, and reviews as versioned files in Git, worked on with Claude Code or Codex.",
+  "description": "Mathematical research with AI agents, run as an engineering project: claims, proofs, and reviews as versioned files in Git, worked on with Claude Code, Codex, or Antigravity.",
   "version": "0.0.5",
   "publisher": "EulerVertex",
   "author": {
     "name": "EulerVertex"
   },
-  "license": "CC-BY-NC-SA-4.0",
+  "license": "Apache-2.0",
   "icon": "media/icon.png",
   "galleryBanner": {
     "color": "#273756",

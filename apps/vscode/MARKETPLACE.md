@@ -3,7 +3,8 @@
   file to apps/vscode/README.md (seek.assets in package.json), which is what vsce packages.
   Links are relative to the repository root: vsce turns them into full URLs from the `repository`
   field, so they follow the repository when it moves. They do not resolve when this file is read on GitHub.
-  TODO: add screenshots of the dashboard (Overview, Results graph, Needs you) under media/ and show them here.
+  The screenshots are in apps/vscode/media/screenshots/ and are loaded from the repository, not packaged
+  (.vscodeignore); they show a small demo project, Fermat's two-squares theorem, during an autonomous run.
 -->
 
 # SEEK-MATH
@@ -11,6 +12,8 @@
 **Long-term mathematical research with AI agents, run as an engineering project.**
 
 SEEK-MATH keeps a research project's claims, definitions, ideas, proof attempts, and reviews as versioned Markdown files in Git, next to your LaTeX. Claude Code, Codex, or Antigravity does the mathematical work, the extension coordinates it and checks every step, and you set the goals and decide what is accepted. A new agent session, or a collaborator, picks up exactly where the last one stopped: what has been tried, which lemmas are available, and which assumptions have changed.
+
+![The Overview: what the agent is doing, what waits for you, and progress on each main result](apps/vscode/media/screenshots/overview.png)
 
 SEEK-MATH is the mathematics edition of SEEK (Science Exploration Engine Kernel). It is a preview: features and the interface may still change, and `research-maintenance migrate` upgrades projects written by earlier versions.
 
@@ -59,6 +62,10 @@ Collaborators who use the same extension version clone the project and run **SEE
 | **Manuscript** | Build and read the PDF, and see which section presents each result and whether it is up to date |
 | **Settings** | How involved you are, how thorough the checks are, the agent, sync, and context budgets |
 
+![Results as a graph: what each result rests on, what is done, and what holds up the main results](apps/vscode/media/screenshots/results-graph.png)
+
+![Needs you: a proof that waits for your review, with what it holds up](apps/vscode/media/screenshots/needs-you.png)
+
 ## Commands
 
 All commands are in the Command Palette under **SEEK-MATH**.
@@ -102,4 +109,4 @@ Release notes are in the Changelog tab. Report problems through the repository's
 
 ## License
 
-[CC BY-NC-SA 4.0](LICENSE).
+[Apache License 2.0](LICENSE). Copyright © 2026 Mathhead, Inc.
