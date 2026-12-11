@@ -5,8 +5,8 @@
 //   seek-math-antigravity.zip   SEEK-MATH for the Antigravity App: the plugin (its plugin folder's contents)
 //   SHA256SUMS
 // Nothing else: how to install them is INSTALL.md, and the examples stay in the repository.
-// Both products carry one version, the one every package.json, CITATION.cff, the README's citation and
-// the changelog's newest section give; the release's tag is v<version>.
+// Both products carry one version, shared by every package.json, CITATION.cff, and the changelog's
+// newest section. The release tag is v<version>.
 //
 //   node dev/package/release.cjs             development builds, in dist/release
 //   node dev/package/release.cjs --release   the release builds, from a clean working tree only
@@ -30,7 +30,6 @@ const stated = [
   ...spawnSync('git', ['ls-files', 'package.json', '*/package.json'], { cwd: ROOT, encoding: 'utf8' }).stdout.split('\n').filter(Boolean)
     .map((file) => [file, JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8')).version]),
   ['CITATION.cff', /^version:\s*(\S+)/m.exec(fs.readFileSync(path.join(ROOT, 'CITATION.cff'), 'utf8'))?.[1]],
-  ['README.md (citation)', /version\s*=\s*\{([^}]+)\}/.exec(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8'))?.[1]],
   ['apps/vscode/CHANGELOG.md (newest section)', /^## (\S+)/m.exec(fs.readFileSync(path.join(ROOT, 'apps/vscode/CHANGELOG.md'), 'utf8'))?.[1]],
 ];
 const wrong = stated.filter(([, value]) => value !== version);

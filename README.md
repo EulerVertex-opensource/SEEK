@@ -115,6 +115,16 @@ SEEK-MATH does not modify your manuscript, and Overleaf compiles it as before. [
 | Contributors | [Architecture](docs/architecture.md) | The packages, the kernel's slots, how the research loop is assembled from stages and workflows, and how to add a domain, a workflow, or a capability |
 | | [CONTRIBUTING.md](CONTRIBUTING.md) | Building from source, development mode, packaging a `.vsix`, checks before a pull request |
 
+## Community
+
+**WeChat.** Scan the QR code to join the SEEK-MATH open-source community group (SEEK-MATH 开源社区交流群). This QR code is valid until December 18, 2026.
+
+<img src="docs/assets/wechat-community-qr.jpg" alt="QR code for the SEEK-MATH WeChat community group" width="320">
+
+If the QR code doesn’t work or has expired, add `lens_doneright` on WeChat and ask to join the group.
+
+**Discord.** The SEEK-MATH community server will open soon.
+
 ## Development
 
 ```bash
@@ -140,15 +150,17 @@ Links in `MARKETPLACE.md` are relative to the repository root, and `vsce` turns 
 
 ## Citation
 
-If you use SEEK in your research, please cite the SEEK-MATH paper. The citation metadata is in [`CITATION.cff`](CITATION.cff), and GitHub's **Cite this repository** button formats it. The paper is in preparation, and this entry will give its arXiv reference once it is available.
+If you use SEEK in your research, please cite the [SEEK-MATH paper](https://arxiv.org/abs/2612.16233).
 
 ```bibtex
-@software{liu2026seekmath,
-  title   = {{SEEK-MATH}: Engineering Long-Term Mathematical Research with Humans and {AI}},
-  author  = {Liu, Mingshuo and Peng, Xiangwei and Wang, Tianhao and Wang, Xiaokang and Zhuang, Xu and Lei, Lihua and Tian, Lu},
-  year    = {2026},
-  version = {1.0.0},
-  url     = {https://github.com/EulerVertex-opensource/SEEK}
+@misc{liu2026seekmathengineeringlongtermmathematical,
+  title         = {SEEK-MATH: Engineering Long-Term Mathematical Research with Humans and AI},
+  author        = {Mingshuo Liu and Xiangwei Peng and Tianhao Wang and Xiaokang Wang and Xu Zhuang and Lihua Lei and Lu Tian},
+  year          = {2026},
+  eprint        = {2612.16233},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2612.16233}
 }
 ```
 
