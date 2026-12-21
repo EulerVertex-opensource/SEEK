@@ -1,5 +1,11 @@
 # SEEK
 
+<p align="center">
+  <a href="https://arxiv.org/abs/2612.16233"><img src="https://img.shields.io/badge/arXiv-2612.16233-b31b1b" alt="arXiv: 2612.16233"></a>
+  <a href="https://discord.gg/xubN36NDTN"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865f2?logo=discord&amp;logoColor=white" alt="Join the SEEK Discord community"></a>
+  <a href="https://github.com/EulerVertex-opensource/SEEK/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-4c1" alt="License: Apache 2.0"></a>
+</p>
+
 **SEEK (Science Exploration Engine Kernel)** applies engineering practice to long-term research by humans and AI agents.
 
 This repository contains **SEEK-MATH**, the implementation of SEEK for mathematical research, as a VS Code extension and an Antigravity App plugin.
@@ -123,7 +129,7 @@ SEEK-MATH does not modify your manuscript, and Overleaf compiles it as before. [
 
 If the QR code doesn’t work or has expired, add `lens_doneright` on WeChat and ask to join the group.
 
-**Discord.** The SEEK-MATH community server will open soon.
+**Discord.** [Join the SEEK-MATH community on Discord](https://discord.gg/xubN36NDTN).
 
 ## Development
 
